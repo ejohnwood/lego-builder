@@ -20,6 +20,7 @@ A 3D browser-based building game where you can create colorful brick worlds, exp
 - Selection tools for moving, rotating, recoloring, duplicating, and deleting bricks
 - Undo and redo for building, editing, expansion, and baseplate changes
 - Expandable baseplates for larger creations
+- Clear, cloudy, rain, and snow atmosphere settings
 - Browser saves plus JSON import and export
 - Multiplication challenges that appear as you build
 - Touch-friendly controls for phones and tablets
@@ -30,7 +31,7 @@ A 3D browser-based building game where you can create colorful brick worlds, exp
 |---|---|
 | **Build** | Choose a brick, pick its color, and rotate it before placement |
 | **Edit** | Change the selected brick's position, rotation, color, or create a copy |
-| **World** | Change the baseplate, expand the building area, manage history, and control the camera |
+| **World** | Change the atmosphere or baseplate, expand the building area, manage history, and control the camera |
 | **Save** | Save in your browser or import and export build files |
 
 ## Desktop Controls
