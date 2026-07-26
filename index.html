@@ -91,6 +91,12 @@
             box-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
         }
 
+        .brick-opt:disabled {
+            cursor: not-allowed;
+            opacity: 0.4;
+            transform: none;
+        }
+
         #stats {
             position: absolute;
             top: 20px;
@@ -201,6 +207,15 @@
             </div>
         </div>
         <div class="panel-section">
+            <label>History</label>
+            <div class="grid-select" style="grid-template-columns: repeat(2, 1fr);">
+                <button id="undo-button" onclick="undoWorld()" class="brick-opt"
+                    style="aspect-ratio: auto; padding: 8px;" disabled>Undo</button>
+                <button id="redo-button" onclick="redoWorld()" class="brick-opt"
+                    style="aspect-ratio: auto; padding: 8px;" disabled>Redo</button>
+            </div>
+        </div>
+        <div class="panel-section">
             <label>Save & Load</label>
             <div class="grid-select" style="grid-template-columns: repeat(1, 1fr);">
                 <button onclick="saveToBrowser()" class="brick-opt"
@@ -218,7 +233,7 @@
             </div>
         </div>
         <div class="panel-section">
-            <div class="hint">Click to Place • Ctrl+Click to Delete<br>R to Rotate • Orbit to Move</div>
+            <div class="hint">Click to Place • Ctrl+Click to Delete<br>R to Rotate • Ctrl+Z / Ctrl+Y • Drag to Orbit</div>
         </div>
     </div>
 
@@ -273,6 +288,10 @@
         let bricksSinceLastMath = 0;
         let isMathMode = false;
         let currentRotation = 0;
+        let ghostPlacementValid = false;
+        const undoStack = [];
+        const redoStack = [];
+        const HISTORY_LIMIT = 50;
 
         const questions = [];
         for (let i = 0; i <= 10; i++) {
@@ -328,6 +347,7 @@
         });
 
         bSelectorSelect.onchange = (e) => {
+            recordHistory();
             baseMat.color.setHex(parseInt(e.target.value));
         };
 
@@ -420,7 +440,8 @@
             if (bestTab) triggerExpansion(bestTab);
         }
 
-        function triggerExpansion(btn) {
+        function triggerExpansion(btn, recordChange = true) {
+            if (recordChange) recordHistory();
             const d = btn.userData;
             let nx = d.x, nz = d.z;
             if (d.dir === 'right') nx += 10;
@@ -549,6 +570,54 @@
             return group;
         }
 
+        function getLogicalBounds(position, type, rotation) {
+            const quarterTurns = Math.round(rotation / (Math.PI / 2));
+            const isRotated = Math.abs(quarterTurns % 2) === 1;
+            const width = isRotated ? type.d : type.w;
+            const depth = isRotated ? type.w : type.d;
+            const height = type.h || 1;
+
+            return {
+                minX: position.x - width / 2,
+                maxX: position.x + width / 2,
+                minY: position.y,
+                maxY: position.y + height,
+                minZ: position.z - depth / 2,
+                maxZ: position.z + depth / 2
+            };
+        }
+
+        function boundsOverlap(a, b) {
+            const epsilon = 0.001;
+            return (
+                a.minX < b.maxX - epsilon && a.maxX > b.minX + epsilon &&
+                a.minY < b.maxY - epsilon && a.maxY > b.minY + epsilon &&
+                a.minZ < b.maxZ - epsilon && a.maxZ > b.minZ + epsilon
+            );
+        }
+
+        function isPlacementValid(position, type = selectedBrickType, rotation = currentRotation) {
+            const candidateBounds = getLogicalBounds(position, type, rotation);
+            return !buildGroup.children.some(brick => {
+                const brickType = BRICK_TYPES.find(item => item.label === brick.userData.typeLabel) || BRICK_TYPES[0];
+                const brickBounds = getLogicalBounds(brick.position, brickType, brick.rotation.y);
+                return boundsOverlap(candidateBounds, brickBounds);
+            });
+        }
+
+        function setGhostValidity(isValid) {
+            ghostPlacementValid = isValid;
+            renderer.domElement.dataset.placementValid = String(isValid);
+            renderer.domElement.style.cursor = isValid ? 'crosshair' : 'not-allowed';
+            const previewColor = isValid ? selectedColor : 0xE53935;
+            ghostBrick.traverse(child => {
+                if (child.isMesh && child.material) {
+                    child.material.color.setHex(previewColor);
+                    child.material.opacity = isValid ? (selectedBrickType.opacity || 0.5) : 0.7;
+                }
+            });
+        }
+
         // --- Interaction ---
         window.addEventListener('mousemove', (e) => {
             mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -558,28 +627,79 @@
 
         window.addEventListener('keydown', (e) => {
             if (isMathMode) return;
+            if (e.ctrlKey && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                if (e.shiftKey) redoWorld();
+                else undoWorld();
+                return;
+            }
+            if (e.ctrlKey && e.key.toLowerCase() === 'y') {
+                e.preventDefault();
+                redoWorld();
+                return;
+            }
             if (e.key.toLowerCase() === 'r') {
                 currentRotation += Math.PI / 2;
                 if (ghostBrick) ghostBrick.rotation.y = currentRotation;
+                updateGhostPosition();
             }
         });
 
-        window.addEventListener('mousedown', (e) => {
+        const CLICK_MOVE_TOLERANCE = 5;
+        let pointerDownPosition = null;
+        let pointerMovedDuringGesture = false;
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            pointerDownPosition = { x: e.clientX, y: e.clientY };
+            pointerMovedDuringGesture = false;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!pointerDownPosition || pointerMovedDuringGesture) return;
+            pointerMovedDuringGesture = Math.hypot(
+                e.clientX - pointerDownPosition.x,
+                e.clientY - pointerDownPosition.y
+            ) > CLICK_MOVE_TOLERANCE;
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (!pointerDownPosition || e.button !== 0) {
+                pointerDownPosition = null;
+                return;
+            }
+
+            const distanceMoved = Math.hypot(
+                e.clientX - pointerDownPosition.x,
+                e.clientY - pointerDownPosition.y
+            );
+            pointerDownPosition = null;
+
+            // OrbitControls also starts on pointerdown. Treat the gesture as a
+            // build click only when the pointer stayed essentially still.
+            if (pointerMovedDuringGesture || distanceMoved > CLICK_MOVE_TOLERANCE || e.target !== renderer.domElement) {
+                pointerMovedDuringGesture = false;
+                return;
+            }
+            pointerMovedDuringGesture = false;
             if (isMathMode) return;
 
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
             raycaster.setFromCamera(mouse, camera);
             const intersects = raycaster.intersectObjects([...interactableObjects, ...buildGroup.children], true);
 
             if (intersects.length > 0) {
                 const intersect = intersects[0];
 
-                // DELETION LOGIC (Ctrl + Right Click OR Ctrl + Left Click)
+                // DELETION LOGIC (Ctrl + click)
                 if (e.ctrlKey) {
                     let obj = intersect.object;
                     while (obj.parent && obj.parent !== buildGroup && obj.parent !== scene) {
                         obj = obj.parent;
                     }
                     if (obj.parent === buildGroup) {
+                        recordHistory();
                         buildGroup.remove(obj);
                         bricksPlacedTotal--;
                         document.getElementById('stats').innerText = `Bricks Placed: ${bricksPlacedTotal}`;
@@ -594,9 +714,10 @@
                     return;
                 }
 
-                if (e.button !== 0) return; // Only left click for placement
-
                 const pos = getSnapPosition(intersect);
+                if (!isPlacementValid(pos)) return;
+
+                recordHistory();
                 const brick = createBrick(selectedBrickType, selectedColor, currentRotation);
                 brick.position.set(pos.x, pos.y, pos.z);
                 brick.userData = { typeLabel: selectedBrickType.label, color: selectedColor }; // Store for serialization
@@ -710,17 +831,53 @@
 
                 const pos = getSnapPosition(intersect);
                 ghostBrick.position.set(pos.x, pos.y, pos.z);
+                setGhostValidity(isPlacementValid(pos));
                 ghostBrick.visible = true;
             } else {
+                ghostPlacementValid = false;
+                renderer.domElement.dataset.placementValid = 'false';
+                renderer.domElement.style.cursor = 'default';
                 ghostBrick.visible = false;
             }
         }
 
         // --- Persistence (Save/Load) ---
+        function updateHistoryButtons() {
+            document.getElementById('undo-button').disabled = undoStack.length === 0;
+            document.getElementById('redo-button').disabled = redoStack.length === 0;
+        }
+
+        function recordHistory() {
+            undoStack.push(serializeWorld());
+            if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+            redoStack.length = 0;
+            updateHistoryButtons();
+        }
+
+        function restoreHistoryState(json) {
+            deserializeWorld(json, { showMessage: false, resetHistory: false });
+            updateGhostPosition();
+        }
+
+        function undoWorld() {
+            if (undoStack.length === 0 || isMathMode) return;
+            redoStack.push(serializeWorld());
+            restoreHistoryState(undoStack.pop());
+            updateHistoryButtons();
+        }
+
+        function redoWorld() {
+            if (redoStack.length === 0 || isMathMode) return;
+            undoStack.push(serializeWorld());
+            restoreHistoryState(redoStack.pop());
+            updateHistoryButtons();
+        }
+
         function serializeWorld() {
             const data = {
                 baseplateColor: baseMat.color.getHex(),
                 baseplates: Array.from(activeBaseplates),
+                bricksSinceLastMath,
                 bricks: []
             };
 
@@ -740,7 +897,8 @@
             return JSON.stringify(data);
         }
 
-        function deserializeWorld(json) {
+        function deserializeWorld(json, options = {}) {
+            const { showMessage = true, resetHistory = true } = options;
             try {
                 const data = JSON.parse(json);
 
@@ -780,12 +938,18 @@
                 });
 
                 bricksPlacedTotal = data.bricks.length;
+                bricksSinceLastMath = data.bricksSinceLastMath ?? 0;
                 document.getElementById('stats').innerText = `Bricks Placed: ${bricksPlacedTotal}`;
 
-                alert('World Loaded Successfully!');
+                if (resetHistory) {
+                    undoStack.length = 0;
+                    redoStack.length = 0;
+                    updateHistoryButtons();
+                }
+                if (showMessage) alert('World Loaded Successfully!');
             } catch (e) {
                 console.error(e);
-                alert('Error loading world data.');
+                if (showMessage) alert('Error loading world data.');
             }
         }
 
