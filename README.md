@@ -27,12 +27,21 @@ A 3D browser-based building game where you can create colorful brick worlds, exp
 | Rotate selected brick | R |
 | Expand baseplate | Click an edge tab or use the direction buttons |
 
+### Selecting and Editing
+
+| Action | Control |
+|---|---|
+| Select an existing brick | Shift + click, or turn on Select mode |
+| Move, rotate, recolor, duplicate, or delete | Use the Edit panel after selecting a brick |
+| Clear selection | Use Clear in the Edit panel |
+
 ### Camera
 
 | Action | Control |
 |---|---|
 | Orbit | Click + drag |
 | Zoom | Scroll wheel |
+| Reset, top view, or fit build | Use the Camera buttons in the World panel |
 
 ### History
 
@@ -43,7 +52,7 @@ A 3D browser-based building game where you can create colorful brick worlds, exp
 
 ### Mobile
 
-Use the bottom action bar to rotate bricks, toggle touch deletion, undo, and redo. Tap **Tools** to open the Build, World, and Save panels without covering the game while you build.
+Use the bottom action bar to rotate bricks, select existing bricks, toggle touch deletion, undo, and redo. Tap **Tools** to open the Build, Edit, World, and Save panels without covering the game while you build.
 
 ## Run Locally
 
@@ -68,12 +77,12 @@ Browser storage can be cleared by privacy settings or browser cleanup, so export
 
 ## What’s New
 
-The latest interface update adds:
+The latest building-tools update adds:
 
-- Focused Build, World, and Save tool panels
-- A collapsible mobile tools drawer and touch-friendly action bar
-- Clear selected-piece, color, and rotation feedback
-- Non-blocking save, load, import, and export notifications
+- Existing-brick selection with a blue outline
+- Move, rotate, recolor, duplicate, delete, and clear-selection actions
+- Reset, top-view, and fit-build camera helpers
+- More accurate slab, fence, and side-placement snapping
 
 ## Technology
 
