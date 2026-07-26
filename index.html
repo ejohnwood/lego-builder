@@ -123,7 +123,7 @@
 
         .panel-tabs {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(4, 1fr);
             gap: 6px;
             margin-bottom: 14px;
         }
@@ -191,6 +191,32 @@
             min-height: 38px;
             aspect-ratio: auto;
             padding: 8px;
+        }
+
+        .utility-button.active {
+            border-color: #2273bd;
+            background: #dceeff;
+            color: #174d7e;
+            box-shadow: 0 0 0 2px rgba(34, 115, 189, 0.2);
+        }
+
+        .edit-card {
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(34, 65, 82, 0.12);
+            font-size: 0.82rem;
+            line-height: 1.45;
+        }
+
+        #edit-selection-name {
+            font-weight: 800;
+        }
+
+        #edit-selection-details {
+            color: #536873;
+            font-size: 0.74rem;
         }
 
         #panel-toggle,
@@ -282,7 +308,7 @@
                 left: 8px;
                 z-index: 20;
                 display: grid;
-                grid-template-columns: repeat(4, 1fr);
+                grid-template-columns: repeat(5, 1fr);
                 gap: 6px;
                 padding: 7px;
                 border-radius: 14px;
@@ -428,6 +454,8 @@
         <div class="panel-tabs" role="tablist" aria-label="Builder tools">
             <button class="panel-tab active" type="button" data-panel-tab="build"
                 onclick="setPanelTab('build')">Build</button>
+            <button class="panel-tab" type="button" data-panel-tab="edit"
+                onclick="setPanelTab('edit')">Edit</button>
             <button class="panel-tab" type="button" data-panel-tab="world"
                 onclick="setPanelTab('world')">World</button>
             <button class="panel-tab" type="button" data-panel-tab="save"
@@ -445,6 +473,35 @@
                 <label>Brick Color</label>
                 <div id="color-palette" class="grid-select">
                     <!-- Dynamically populated -->
+                </div>
+            </div>
+        </div>
+
+        <div id="panel-edit" class="panel-view">
+            <div class="panel-section">
+                <label>Brick Selection</label>
+                <button id="select-mode-button" type="button" onclick="toggleSelectMode()"
+                    class="brick-opt utility-button" style="width: 100%;">Select a Brick</button>
+            </div>
+            <div id="edit-selection-card" class="edit-card">
+                <div id="edit-selection-name">No brick selected</div>
+                <div id="edit-selection-details">Turn on Select mode, then click a brick. Desktop users can also Shift+click.</div>
+            </div>
+            <div class="panel-section">
+                <label>Edit Selected Brick</label>
+                <div class="grid-select" style="grid-template-columns: repeat(2, 1fr);">
+                    <button id="move-selected-button" type="button" onclick="toggleMoveSelected()"
+                        class="brick-opt utility-button selected-action" disabled>Move</button>
+                    <button type="button" onclick="rotateExistingBrick()"
+                        class="brick-opt utility-button selected-action" disabled>Rotate</button>
+                    <button type="button" onclick="recolorExistingBrick()"
+                        class="brick-opt utility-button selected-action" disabled>Use Color</button>
+                    <button type="button" onclick="duplicateSelectedBrick()"
+                        class="brick-opt utility-button selected-action" disabled>Duplicate</button>
+                    <button type="button" onclick="deleteSelectedBrick()"
+                        class="brick-opt utility-button selected-action" disabled>Delete</button>
+                    <button type="button" onclick="clearSelectedBrickAction()"
+                        class="brick-opt utility-button selected-action" disabled>Clear</button>
                 </div>
             </div>
         </div>
@@ -473,6 +530,14 @@
                     <button id="redo-button" onclick="redoWorld()" class="brick-opt utility-button" disabled>Redo</button>
                 </div>
             </div>
+            <div class="panel-section">
+                <label>Camera</label>
+                <div class="grid-select" style="grid-template-columns: repeat(3, 1fr);">
+                    <button type="button" onclick="resetCamera()" class="brick-opt utility-button">Reset</button>
+                    <button type="button" onclick="topCamera()" class="brick-opt utility-button">Top</button>
+                    <button type="button" onclick="fitBuildCamera()" class="brick-opt utility-button">Fit</button>
+                </div>
+            </div>
         </div>
 
         <div id="panel-save" class="panel-view">
@@ -497,6 +562,7 @@
 
     <div id="mobile-actions" aria-label="Mobile building controls">
         <button type="button" onclick="rotateSelectedBrick()">Rotate</button>
+        <button id="mobile-select-button" type="button" onclick="toggleSelectMode()">Select</button>
         <button id="mobile-delete-button" type="button" onclick="toggleDeleteMode()">Delete</button>
         <button id="mobile-undo-button" type="button" onclick="undoWorld()" disabled>Undo</button>
         <button id="mobile-redo-button" type="button" onclick="redoWorld()" disabled>Redo</button>
@@ -557,6 +623,10 @@
         let currentRotation = 0;
         let ghostPlacementValid = false;
         let deleteMode = false;
+        let selectMode = false;
+        let moveSelectedMode = false;
+        let selectedBrick = null;
+        let selectionHelper = null;
         const undoStack = [];
         const redoStack = [];
         const HISTORY_LIMIT = 50;
@@ -614,11 +684,34 @@
         }
 
         function toggleDeleteMode() {
+            if (!deleteMode && moveSelectedMode) {
+                moveSelectedMode = false;
+                document.getElementById('move-selected-button').classList.remove('active');
+                document.getElementById('move-selected-button').innerText = 'Move';
+            }
             deleteMode = !deleteMode;
+            if (deleteMode && selectMode) toggleSelectMode();
             const button = document.getElementById('mobile-delete-button');
             button.classList.toggle('active', deleteMode);
             button.innerText = deleteMode ? 'Deleting' : 'Delete';
             showToast(deleteMode ? 'Delete mode on — tap a brick' : 'Delete mode off');
+        }
+
+        function toggleSelectMode() {
+            if (!selectMode && moveSelectedMode) {
+                moveSelectedMode = false;
+                document.getElementById('move-selected-button').classList.remove('active');
+                document.getElementById('move-selected-button').innerText = 'Move';
+            }
+            selectMode = !selectMode;
+            if (selectMode && deleteMode) toggleDeleteMode();
+            const desktopButton = document.getElementById('select-mode-button');
+            const mobileButton = document.getElementById('mobile-select-button');
+            desktopButton.classList.toggle('active', selectMode);
+            mobileButton.classList.toggle('active', selectMode);
+            desktopButton.innerText = selectMode ? 'Selecting — Click a Brick' : 'Select a Brick';
+            mobileButton.innerText = selectMode ? 'Selecting' : 'Select';
+            showToast(selectMode ? 'Select mode on — click a brick' : 'Select mode off');
         }
 
         const bSelector = document.getElementById('brick-selector');
@@ -696,6 +789,55 @@
         controls.enableDamping = true;
         controls.maxPolarAngle = Math.PI / 2.1;
         controls.target.set(0, 0, 0);
+
+        function getBuildViewBounds() {
+            const bounds = new THREE.Box3();
+            if (buildGroup.children.length > 0) {
+                bounds.setFromObject(buildGroup);
+            } else {
+                bounds.set(
+                    new THREE.Vector3(-10, 0, -10),
+                    new THREE.Vector3(10, 0.5, 10)
+                );
+            }
+            return bounds;
+        }
+
+        function resetCamera() {
+            camera.position.set(15, 15, 15);
+            camera.up.set(0, 1, 0);
+            controls.target.set(0, 0, 0);
+            controls.update();
+            showToast('Camera reset');
+        }
+
+        function topCamera() {
+            const bounds = getBuildViewBounds();
+            const center = bounds.getCenter(new THREE.Vector3());
+            const size = bounds.getSize(new THREE.Vector3());
+            const height = Math.max(size.x, size.z, 20) * 1.25;
+            camera.up.set(0, 0, -1);
+            camera.position.set(center.x, center.y + height, center.z);
+            controls.target.copy(center);
+            controls.update();
+            showToast('Top view');
+        }
+
+        function fitBuildCamera() {
+            const bounds = getBuildViewBounds();
+            const center = bounds.getCenter(new THREE.Vector3());
+            const size = bounds.getSize(new THREE.Vector3());
+            const radius = Math.max(size.length() / 2, 5);
+            const verticalFov = THREE.MathUtils.degToRad(camera.fov);
+            const distance = radius / Math.sin(verticalFov / 2) * 1.15;
+            let direction = camera.position.clone().sub(controls.target).normalize();
+            if (Math.abs(direction.y) > 0.98) direction = new THREE.Vector3(1, 0.8, 1).normalize();
+            camera.up.set(0, 1, 0);
+            camera.position.copy(center).add(direction.multiplyScalar(distance));
+            controls.target.copy(center);
+            controls.update();
+            showToast('Build fitted to view');
+        }
 
         scene.add(new THREE.AmbientLight(0xffffff, 0.7));
         const sun = new THREE.DirectionalLight(0xffffff, 0.8);
@@ -898,6 +1040,172 @@
             return group;
         }
 
+        function getBrickFromObject(object) {
+            let current = object;
+            while (current.parent && current.parent !== buildGroup && current.parent !== scene) {
+                current = current.parent;
+            }
+            return current.parent === buildGroup ? current : null;
+        }
+
+        function updateSelectedBrickPanel() {
+            const hasSelection = Boolean(selectedBrick && selectedBrick.parent === buildGroup);
+            document.querySelectorAll('.selected-action').forEach(button => {
+                button.disabled = !hasSelection;
+            });
+
+            if (!hasSelection) {
+                document.getElementById('edit-selection-name').innerText = 'No brick selected';
+                document.getElementById('edit-selection-details').innerText =
+                    'Turn on Select mode, then click a brick. Desktop users can also Shift+click.';
+                return;
+            }
+
+            const type = BRICK_TYPES.find(item => item.label === selectedBrick.userData.typeLabel) || BRICK_TYPES[0];
+            const degrees = ((Math.round(selectedBrick.rotation.y * 180 / Math.PI) % 360) + 360) % 360;
+            document.getElementById('edit-selection-name').innerText = type.label;
+            document.getElementById('edit-selection-details').innerText =
+                `${getColorName(selectedBrick.userData.color)} • ${degrees}° • ` +
+                `(${selectedBrick.position.x}, ${selectedBrick.position.y}, ${selectedBrick.position.z})`;
+        }
+
+        function clearBrickSelection() {
+            if (selectionHelper) {
+                scene.remove(selectionHelper);
+                selectionHelper.geometry.dispose();
+                selectionHelper.material.dispose();
+                selectionHelper = null;
+            }
+            selectedBrick = null;
+            moveSelectedMode = false;
+            document.getElementById('move-selected-button').classList.remove('active');
+            document.getElementById('move-selected-button').innerText = 'Move';
+            updateSelectedBrickPanel();
+        }
+
+        function selectExistingBrick(brick) {
+            if (!brick || brick.parent !== buildGroup) return;
+            clearBrickSelection();
+            selectedBrick = brick;
+            selectionHelper = new THREE.BoxHelper(brick, 0x1687D9);
+            selectionHelper.material.depthTest = false;
+            selectionHelper.renderOrder = 50;
+            scene.add(selectionHelper);
+            updateSelectedBrickPanel();
+            setPanelTab('edit');
+            showToast(`${brick.userData.typeLabel} selected`);
+        }
+
+        function clearSelectedBrickAction() {
+            clearBrickSelection();
+            if (selectMode) toggleSelectMode();
+            setPanelTab('build');
+            showToast('Selection cleared');
+        }
+
+        function useSelectedBrickAsTool() {
+            if (!selectedBrick) return;
+            selectedBrickType = BRICK_TYPES.find(item => item.label === selectedBrick.userData.typeLabel) || BRICK_TYPES[0];
+            selectedColor = selectedBrick.userData.color;
+            currentRotation = selectedBrick.rotation.y;
+            document.querySelectorAll('#brick-selector .brick-opt').forEach(button => {
+                button.classList.toggle('selected', button.innerText === selectedBrickType.label);
+            });
+            syncColorSelection();
+            updateGhost();
+            updateSelectionDisplay();
+        }
+
+        function toggleMoveSelected() {
+            if (!selectedBrick) return;
+            moveSelectedMode = !moveSelectedMode;
+            const button = document.getElementById('move-selected-button');
+            button.classList.toggle('active', moveSelectedMode);
+            button.innerText = moveSelectedMode ? 'Click Destination' : 'Move';
+            if (moveSelectedMode) {
+                if (selectMode) toggleSelectMode();
+                useSelectedBrickAsTool();
+                updateGhostPosition();
+                showToast('Click a valid destination for the selected brick');
+            } else {
+                showToast('Move cancelled');
+            }
+        }
+
+        function rotateExistingBrick() {
+            if (!selectedBrick) return;
+            const type = BRICK_TYPES.find(item => item.label === selectedBrick.userData.typeLabel) || BRICK_TYPES[0];
+            const nextRotation = selectedBrick.rotation.y + Math.PI / 2;
+            if (!isPlacementValid(selectedBrick.position, type, nextRotation, selectedBrick)) {
+                showToast('That rotation would overlap another brick', 'error');
+                return;
+            }
+            recordHistory();
+            selectedBrick.rotation.y = nextRotation;
+            selectionHelper.update();
+            updateSelectedBrickPanel();
+        }
+
+        function recolorExistingBrick() {
+            if (!selectedBrick) return;
+            recordHistory();
+            selectedBrick.userData.color = selectedColor;
+            selectedBrick.traverse(child => {
+                if (child.isMesh && child.material?.color) child.material.color.setHex(selectedColor);
+            });
+            updateSelectedBrickPanel();
+            showToast(`Brick changed to ${getColorName(selectedColor)}`);
+        }
+
+        function duplicateSelectedBrick() {
+            if (!selectedBrick) return;
+            const type = BRICK_TYPES.find(item => item.label === selectedBrick.userData.typeLabel) || BRICK_TYPES[0];
+            const bounds = getLogicalBounds(selectedBrick.position, type, selectedBrick.rotation.y);
+            const width = bounds.maxX - bounds.minX;
+            const depth = bounds.maxZ - bounds.minZ;
+            const offsets = [
+                [width, 0], [-width, 0], [0, depth], [0, -depth],
+                [width, depth], [-width, depth], [width, -depth], [-width, -depth]
+            ];
+            const destination = offsets
+                .map(([x, z]) => new THREE.Vector3(
+                    selectedBrick.position.x + x,
+                    selectedBrick.position.y,
+                    selectedBrick.position.z + z
+                ))
+                .find(position => isPlacementValid(position, type, selectedBrick.rotation.y));
+
+            if (!destination) {
+                showToast('No open space beside the selected brick', 'error');
+                return;
+            }
+
+            recordHistory();
+            const duplicate = createBrick(type, selectedBrick.userData.color, selectedBrick.rotation.y);
+            duplicate.position.copy(destination);
+            duplicate.userData = {
+                typeLabel: selectedBrick.userData.typeLabel,
+                color: selectedBrick.userData.color
+            };
+            buildGroup.add(duplicate);
+            bricksPlacedTotal++;
+            document.getElementById('stats').innerText = `Bricks Placed: ${bricksPlacedTotal}`;
+            selectExistingBrick(duplicate);
+            showToast('Brick duplicated');
+        }
+
+        function deleteSelectedBrick() {
+            if (!selectedBrick) return;
+            recordHistory();
+            const brick = selectedBrick;
+            clearBrickSelection();
+            buildGroup.remove(brick);
+            bricksPlacedTotal--;
+            document.getElementById('stats').innerText = `Bricks Placed: ${bricksPlacedTotal}`;
+            updateGhostPosition();
+            showToast('Brick deleted');
+        }
+
         function getLogicalBounds(position, type, rotation) {
             const quarterTurns = Math.round(rotation / (Math.PI / 2));
             const isRotated = Math.abs(quarterTurns % 2) === 1;
@@ -924,9 +1232,10 @@
             );
         }
 
-        function isPlacementValid(position, type = selectedBrickType, rotation = currentRotation) {
+        function isPlacementValid(position, type = selectedBrickType, rotation = currentRotation, ignoredBrick = null) {
             const candidateBounds = getLogicalBounds(position, type, rotation);
             return !buildGroup.children.some(brick => {
+                if (brick === ignoredBrick) return false;
                 const brickType = BRICK_TYPES.find(item => item.label === brick.userData.typeLabel) || BRICK_TYPES[0];
                 const brickBounds = getLogicalBounds(brick.position, brickType, brick.rotation.y);
                 return boundsOverlap(candidateBounds, brickBounds);
@@ -948,6 +1257,10 @@
 
         function rotateSelectedBrick() {
             if (isMathMode) return;
+            if (selectedBrick && selectedBrick.parent === buildGroup) {
+                rotateExistingBrick();
+                return;
+            }
             currentRotation += Math.PI / 2;
             if (ghostBrick) ghostBrick.rotation.y = currentRotation;
             updateSelectionDisplay();
@@ -976,6 +1289,14 @@
             }
             if (e.key === 'Escape' && deleteMode) {
                 toggleDeleteMode();
+                return;
+            }
+            if (e.key === 'Escape' && selectMode) {
+                toggleSelectMode();
+                return;
+            }
+            if (e.key === 'Escape' && moveSelectedMode) {
+                toggleMoveSelected();
                 return;
             }
             if (e.key.toLowerCase() === 'r') {
@@ -1029,16 +1350,38 @@
 
             if (intersects.length > 0) {
                 const intersect = intersects[0];
+                const hitBrick = getBrickFromObject(intersect.object);
+
+                if (moveSelectedMode && selectedBrick) {
+                    if (intersect.object.userData.isButton) return;
+                    const pos = getSnapPosition(intersect);
+                    if (!isPlacementValid(pos, selectedBrickType, currentRotation, selectedBrick)) {
+                        showToast('That destination overlaps another brick', 'error');
+                        return;
+                    }
+                    recordHistory();
+                    selectedBrick.position.set(pos.x, pos.y, pos.z);
+                    selectionHelper.update();
+                    moveSelectedMode = false;
+                    document.getElementById('move-selected-button').classList.remove('active');
+                    document.getElementById('move-selected-button').innerText = 'Move';
+                    updateSelectedBrickPanel();
+                    updateGhostPosition();
+                    showToast('Brick moved');
+                    return;
+                }
+
+                if ((selectMode || e.shiftKey) && hitBrick && !e.ctrlKey) {
+                    selectExistingBrick(hitBrick);
+                    return;
+                }
 
                 // DELETION LOGIC (Ctrl + click)
                 if (e.ctrlKey || deleteMode) {
-                    let obj = intersect.object;
-                    while (obj.parent && obj.parent !== buildGroup && obj.parent !== scene) {
-                        obj = obj.parent;
-                    }
-                    if (obj.parent === buildGroup) {
+                    if (hitBrick) {
                         recordHistory();
-                        buildGroup.remove(obj);
+                        if (hitBrick === selectedBrick) clearBrickSelection();
+                        buildGroup.remove(hitBrick);
                         bricksPlacedTotal--;
                         document.getElementById('stats').innerText = `Bricks Placed: ${bricksPlacedTotal}`;
                         updateGhostPosition();
@@ -1108,36 +1451,47 @@
         function getSnapPosition(intersect) {
             const point = intersect.point.clone();
             const worldNormal = intersect.face.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(intersect.object.matrixWorld)).normalize();
-
-            // Use a tiny offset in the direction of the normal to escape the surface
             const offsetPoint = point.clone().add(worldNormal.clone().multiplyScalar(0.05));
-
             const w = selectedBrickType.w;
             const d = selectedBrickType.d;
+            const h = selectedBrickType.h || 1;
             const isRotated = (Math.round(currentRotation / (Math.PI / 2)) % 2 !== 0);
             const actualW = isRotated ? d : w;
             const actualD = isRotated ? w : d;
-
             let x, y, z;
+            const hitBrick = getBrickFromObject(intersect.object);
+            const hitType = hitBrick
+                ? (BRICK_TYPES.find(type => type.label === hitBrick.userData.typeLabel) || BRICK_TYPES[0])
+                : null;
 
-            // Simple Y snap for all surfaces
-            y = Math.round(offsetPoint.y * 2) / 2;
-            if (y < 0) y = 0;
-
-            if (Math.abs(worldNormal.y) > 0.5) {
-                // Top/Bottom placement: Center-aligned snap
-                // Focus: cursor becomes the center of the brick
-                x = Math.round(offsetPoint.x - (actualW % 2 === 0 ? 0 : 0.5)) + (actualW % 2 === 0 ? 0 : 0.5);
-                z = Math.round(offsetPoint.z - (actualD % 2 === 0 ? 0 : 0.5)) + (actualD % 2 === 0 ? 0 : 0.5);
-
-                // If width is even, we snap to grid lines. If odd, we snap to cell centers.
-                // Refined formula:
+            if (worldNormal.y > 0.5) {
+                y = hitBrick ? hitBrick.position.y + (hitType.h || 1) : 0;
+                x = Math.floor(offsetPoint.x - (actualW - 1) / 2) + actualW / 2;
+                z = Math.floor(offsetPoint.z - (actualD - 1) / 2) + actualD / 2;
+            } else if (worldNormal.y < -0.5) {
+                y = hitBrick ? Math.max(0, hitBrick.position.y - h) : 0;
                 x = Math.floor(offsetPoint.x - (actualW - 1) / 2) + actualW / 2;
                 z = Math.floor(offsetPoint.z - (actualD - 1) / 2) + actualD / 2;
             } else {
-                // Side placement: Standard anchor-to-grid
-                x = Math.floor(offsetPoint.x) + actualW / 2;
-                z = Math.floor(offsetPoint.z) + actualD / 2;
+                y = hitBrick ? hitBrick.position.y : Math.max(0, Math.round(offsetPoint.y * 10) / 10);
+
+                if (hitBrick) {
+                    const hitBounds = getLogicalBounds(hitBrick.position, hitType, hitBrick.rotation.y);
+                    if (Math.abs(worldNormal.x) > Math.abs(worldNormal.z)) {
+                        x = worldNormal.x > 0
+                            ? hitBounds.maxX + actualW / 2
+                            : hitBounds.minX - actualW / 2;
+                        z = Math.floor(offsetPoint.z - (actualD - 1) / 2) + actualD / 2;
+                    } else {
+                        z = worldNormal.z > 0
+                            ? hitBounds.maxZ + actualD / 2
+                            : hitBounds.minZ - actualD / 2;
+                        x = Math.floor(offsetPoint.x - (actualW - 1) / 2) + actualW / 2;
+                    }
+                } else {
+                    x = Math.floor(offsetPoint.x - (actualW - 1) / 2) + actualW / 2;
+                    z = Math.floor(offsetPoint.z - (actualD - 1) / 2) + actualD / 2;
+                }
             }
 
             return { x, y, z };
@@ -1169,7 +1523,12 @@
 
                 const pos = getSnapPosition(intersect);
                 ghostBrick.position.set(pos.x, pos.y, pos.z);
-                setGhostValidity(isPlacementValid(pos));
+                setGhostValidity(isPlacementValid(
+                    pos,
+                    selectedBrickType,
+                    currentRotation,
+                    moveSelectedMode ? selectedBrick : null
+                ));
                 ghostBrick.visible = true;
             } else {
                 ghostPlacementValid = false;
@@ -1243,6 +1602,7 @@
             const { showMessage = true, resetHistory = true } = options;
             try {
                 const data = JSON.parse(json);
+                clearBrickSelection();
 
                 // Clear current world
                 while (buildGroup.children.length > 0) buildGroup.remove(buildGroup.children[0]);
