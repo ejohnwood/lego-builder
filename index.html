@@ -23,16 +23,20 @@
             position: absolute;
             top: 20px;
             right: 20px;
-            width: 200px;
-            background: rgba(255, 255, 255, 0.2);
+            width: 280px;
+            box-sizing: border-box;
+            background: rgba(242, 249, 252, 0.9);
             backdrop-filter: blur(15px);
-            padding: 20px;
+            padding: 16px;
             border-radius: 15px;
             border: 1px solid rgba(255, 255, 255, 0.3);
             max-height: calc(100vh - 40px);
             overflow-y: auto;
             scrollbar-width: thin;
             scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+            color: #17232b;
+            z-index: 10;
+            box-shadow: 0 12px 36px rgba(29, 52, 66, 0.18);
         }
 
         #ui-panel::-webkit-scrollbar {
@@ -45,7 +49,7 @@
         }
 
         .panel-section {
-            margin-bottom: 20px;
+            margin-bottom: 16px;
         }
 
         .panel-section label {
@@ -61,6 +65,92 @@
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 8px;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .panel-header h1 {
+            margin: 0;
+            font-size: 1.05rem;
+        }
+
+        .selection-summary {
+            display: grid;
+            grid-template-columns: 34px 1fr auto;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(34, 65, 82, 0.12);
+        }
+
+        #selected-color-swatch {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            border: 2px solid rgba(0, 0, 0, 0.25);
+        }
+
+        .selection-copy {
+            min-width: 0;
+        }
+
+        #selected-piece-name,
+        #selected-color-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #selected-piece-name {
+            font-weight: 800;
+            font-size: 0.9rem;
+        }
+
+        #selected-color-name,
+        #selected-rotation {
+            color: #536873;
+            font-size: 0.72rem;
+        }
+
+        .panel-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .panel-tab {
+            border: 0;
+            border-radius: 8px;
+            padding: 8px 6px;
+            background: rgba(60, 84, 96, 0.09);
+            color: #344955;
+            font: inherit;
+            font-size: 0.76rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .panel-tab.active {
+            background: #278d52;
+            color: white;
+        }
+
+        .panel-view {
+            display: none;
+        }
+
+        .panel-view.active {
+            display: block;
         }
 
         .brick-opt,
@@ -95,6 +185,151 @@
             cursor: not-allowed;
             opacity: 0.4;
             transform: none;
+        }
+
+        .utility-button {
+            min-height: 38px;
+            aspect-ratio: auto;
+            padding: 8px;
+        }
+
+        #panel-toggle,
+        #mobile-actions {
+            display: none;
+        }
+
+        #toast-region {
+            position: fixed;
+            top: 76px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: grid;
+            gap: 8px;
+            z-index: 200;
+            pointer-events: none;
+        }
+
+        .toast {
+            min-width: 220px;
+            max-width: min(420px, calc(100vw - 32px));
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: rgba(24, 38, 46, 0.94);
+            color: white;
+            text-align: center;
+            font-size: 0.86rem;
+            font-weight: 700;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+            animation: toast-in 0.2s ease-out;
+        }
+
+        .toast.error {
+            background: rgba(177, 45, 45, 0.96);
+        }
+
+        @keyframes toast-in {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+        }
+
+        @media (max-width: 700px) {
+            #stats {
+                top: 12px;
+                left: 12px;
+                padding: 8px 12px;
+                font-size: 0.78rem;
+            }
+
+            #ui-panel {
+                top: auto;
+                right: 8px;
+                bottom: 72px;
+                left: 8px;
+                width: auto;
+                max-height: 62vh;
+                padding: 14px;
+                border-radius: 16px;
+                transform: translateY(calc(100% + 90px));
+                transition: transform 0.25s ease;
+            }
+
+            #ui-panel.mobile-open {
+                transform: translateY(0);
+            }
+
+            #panel-toggle {
+                display: block;
+                position: fixed;
+                top: 12px;
+                right: 12px;
+                z-index: 20;
+                border: 0;
+                border-radius: 20px;
+                padding: 9px 14px;
+                background: rgba(24, 38, 46, 0.88);
+                color: white;
+                font: inherit;
+                font-size: 0.78rem;
+                font-weight: 800;
+            }
+
+            #mobile-actions {
+                position: fixed;
+                right: 8px;
+                bottom: 8px;
+                left: 8px;
+                z-index: 20;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 6px;
+                padding: 7px;
+                border-radius: 14px;
+                background: rgba(242, 249, 252, 0.92);
+                backdrop-filter: blur(14px);
+                box-shadow: 0 8px 28px rgba(29, 52, 66, 0.2);
+            }
+
+            #mobile-actions button {
+                min-height: 44px;
+                border: 0;
+                border-radius: 9px;
+                background: rgba(60, 84, 96, 0.1);
+                color: #253943;
+                font: inherit;
+                font-size: 0.74rem;
+                font-weight: 800;
+            }
+
+            #mobile-actions button.active {
+                background: #c83d3d;
+                color: white;
+            }
+
+            #mobile-actions button:disabled {
+                opacity: 0.4;
+            }
+
+            .panel-section {
+                margin-bottom: 12px;
+            }
+
+            .panel-view {
+                max-height: calc(62vh - 155px);
+                overflow-y: auto;
+                padding-right: 3px;
+            }
+
+            #toast-region {
+                top: 60px;
+            }
+
+            #math-box {
+                width: calc(100% - 32px);
+                box-sizing: border-box;
+                padding: 28px 20px;
+            }
         }
 
         #stats {
@@ -173,69 +408,101 @@
 
     <div id="stats">Bricks Placed: 0</div>
 
+    <button id="panel-toggle" type="button" onclick="toggleMobilePanel()">Tools</button>
+
     <div id="ui-panel">
-        <div class="panel-section">
-            <label>Brick Size</label>
-            <div id="brick-selector" class="grid-select">
-                <!-- Dynamically populated -->
+        <div class="panel-header">
+            <h1>Builder Tools</h1>
+            <span id="selected-rotation">0°</span>
+        </div>
+
+        <div class="selection-summary" aria-live="polite">
+            <div id="selected-color-swatch"></div>
+            <div class="selection-copy">
+                <div id="selected-piece-name">1x1</div>
+                <div id="selected-color-name">Black</div>
             </div>
+            <span aria-hidden="true">🧱</span>
         </div>
-        <div class="panel-section">
-            <label>Brick Color</label>
-            <div id="color-palette" class="grid-select">
-                <!-- Dynamically populated -->
-            </div>
+
+        <div class="panel-tabs" role="tablist" aria-label="Builder tools">
+            <button class="panel-tab active" type="button" data-panel-tab="build"
+                onclick="setPanelTab('build')">Build</button>
+            <button class="panel-tab" type="button" data-panel-tab="world"
+                onclick="setPanelTab('world')">World</button>
+            <button class="panel-tab" type="button" data-panel-tab="save"
+                onclick="setPanelTab('save')">Save</button>
         </div>
-        <div class="panel-section">
-            <label>Baseplate Color</label>
-            <select id="baseplate-selector"
-                style="width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ccc; background: white; font-family: inherit;">
-                <!-- Dynamically populated -->
-            </select>
-        </div>
-        <div class="panel-section">
-            <label>Expand Grid</label>
-            <div class="grid-select" style="grid-template-columns: repeat(2, 1fr);">
-                <button onclick="expandWorld('forward')" class="brick-opt"
-                    style="aspect-ratio: auto; padding: 5px;">North ↑</button>
-                <button onclick="expandWorld('back')" class="brick-opt" style="aspect-ratio: auto; padding: 5px;">South
-                    ↓</button>
-                <button onclick="expandWorld('left')" class="brick-opt" style="aspect-ratio: auto; padding: 5px;">West
-                    ←</button>
-                <button onclick="expandWorld('right')" class="brick-opt" style="aspect-ratio: auto; padding: 5px;">East
-                    →</button>
-            </div>
-        </div>
-        <div class="panel-section">
-            <label>History</label>
-            <div class="grid-select" style="grid-template-columns: repeat(2, 1fr);">
-                <button id="undo-button" onclick="undoWorld()" class="brick-opt"
-                    style="aspect-ratio: auto; padding: 8px;" disabled>Undo</button>
-                <button id="redo-button" onclick="redoWorld()" class="brick-opt"
-                    style="aspect-ratio: auto; padding: 8px;" disabled>Redo</button>
-            </div>
-        </div>
-        <div class="panel-section">
-            <label>Save & Load</label>
-            <div class="grid-select" style="grid-template-columns: repeat(1, 1fr);">
-                <button onclick="saveToBrowser()" class="brick-opt"
-                    style="aspect-ratio: auto; padding: 8px; margin-bottom: 5px;">💾 Save to Browser</button>
-                <button onclick="loadFromBrowser()" class="brick-opt"
-                    style="aspect-ratio: auto; padding: 8px; margin-bottom: 5px;">📂 Load from Browser</button>
-                <div style="display: flex; gap: 5px;">
-                    <button onclick="exportToFile()" class="brick-opt"
-                        style="flex: 1; aspect-ratio: auto; padding: 8px;">📤 Export</button>
-                    <button onclick="document.getElementById('file-input').click()" class="brick-opt"
-                        style="flex: 1; aspect-ratio: auto; padding: 8px;">📥 Import</button>
+
+        <div id="panel-build" class="panel-view active">
+            <div class="panel-section">
+                <label>Brick Type</label>
+                <div id="brick-selector" class="grid-select">
+                    <!-- Dynamically populated -->
                 </div>
-                <input type="file" id="file-input" style="display: none;" accept=".json"
-                    onchange="importFromFile(event)">
+            </div>
+            <div class="panel-section">
+                <label>Brick Color</label>
+                <div id="color-palette" class="grid-select">
+                    <!-- Dynamically populated -->
+                </div>
             </div>
         </div>
-        <div class="panel-section">
+
+        <div id="panel-world" class="panel-view">
+            <div class="panel-section">
+                <label>Baseplate Color</label>
+                <select id="baseplate-selector"
+                    style="width: 100%; padding: 9px; border-radius: 7px; border: 1px solid #b8c6cd; background: white; font-family: inherit;">
+                    <!-- Dynamically populated -->
+                </select>
+            </div>
+            <div class="panel-section">
+                <label>Expand Baseplate</label>
+                <div class="grid-select" style="grid-template-columns: repeat(2, 1fr);">
+                    <button onclick="expandWorld('forward')" class="brick-opt utility-button">North ↑</button>
+                    <button onclick="expandWorld('back')" class="brick-opt utility-button">South ↓</button>
+                    <button onclick="expandWorld('left')" class="brick-opt utility-button">West ←</button>
+                    <button onclick="expandWorld('right')" class="brick-opt utility-button">East →</button>
+                </div>
+            </div>
+            <div class="panel-section">
+                <label>History</label>
+                <div class="grid-select" style="grid-template-columns: repeat(2, 1fr);">
+                    <button id="undo-button" onclick="undoWorld()" class="brick-opt utility-button" disabled>Undo</button>
+                    <button id="redo-button" onclick="redoWorld()" class="brick-opt utility-button" disabled>Redo</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="panel-save" class="panel-view">
+            <div class="panel-section">
+                <label>Save & Load</label>
+                <div class="grid-select" style="grid-template-columns: repeat(1, 1fr);">
+                    <button onclick="saveToBrowser()" class="brick-opt utility-button">💾 Save to Browser</button>
+                    <button onclick="loadFromBrowser()" class="brick-opt utility-button">📂 Load from Browser</button>
+                    <div style="display: flex; gap: 6px;">
+                        <button onclick="exportToFile()" class="brick-opt utility-button"
+                            style="flex: 1;">📤 Export</button>
+                        <button onclick="document.getElementById('file-input').click()"
+                            class="brick-opt utility-button" style="flex: 1;">📥 Import</button>
+                    </div>
+                    <input type="file" id="file-input" style="display: none;" accept=".json"
+                        onchange="importFromFile(event)">
+                </div>
+            </div>
             <div class="hint">Click to Place • Ctrl+Click to Delete<br>R to Rotate • Ctrl+Z / Ctrl+Y • Drag to Orbit</div>
         </div>
     </div>
+
+    <div id="mobile-actions" aria-label="Mobile building controls">
+        <button type="button" onclick="rotateSelectedBrick()">Rotate</button>
+        <button id="mobile-delete-button" type="button" onclick="toggleDeleteMode()">Delete</button>
+        <button id="mobile-undo-button" type="button" onclick="undoWorld()" disabled>Undo</button>
+        <button id="mobile-redo-button" type="button" onclick="redoWorld()" disabled>Redo</button>
+    </div>
+
+    <div id="toast-region" role="status" aria-live="polite"></div>
 
     <div id="math-overlay">
         <div id="math-box">
@@ -289,6 +556,7 @@
         let isMathMode = false;
         let currentRotation = 0;
         let ghostPlacementValid = false;
+        let deleteMode = false;
         const undoStack = [];
         const redoStack = [];
         const HISTORY_LIMIT = 50;
@@ -302,20 +570,74 @@
         questions.sort(() => Math.random() - 0.5);
 
         // --- UI Initialization ---
+        function getColorName(color) {
+            const index = COLORS.indexOf(color);
+            return index >= 0 ? COLOR_NAMES[index] : `#${color.toString(16).padStart(6, '0').toUpperCase()}`;
+        }
+
+        function updateSelectionDisplay() {
+            document.getElementById('selected-piece-name').innerText = selectedBrickType.label;
+            document.getElementById('selected-color-name').innerText = getColorName(selectedColor);
+            document.getElementById('selected-color-swatch').style.backgroundColor =
+                '#' + selectedColor.toString(16).padStart(6, '0').toUpperCase();
+            const degrees = ((Math.round(currentRotation * 180 / Math.PI) % 360) + 360) % 360;
+            document.getElementById('selected-rotation').innerText = `${degrees}°`;
+        }
+
+        function syncColorSelection() {
+            document.querySelectorAll('#color-palette .color-opt').forEach(el => {
+                el.classList.toggle('selected', parseInt(el.dataset.color) === selectedColor);
+            });
+        }
+
+        function setPanelTab(tabName) {
+            document.querySelectorAll('.panel-tab').forEach(button => {
+                button.classList.toggle('active', button.dataset.panelTab === tabName);
+            });
+            document.querySelectorAll('.panel-view').forEach(panel => {
+                panel.classList.toggle('active', panel.id === `panel-${tabName}`);
+            });
+        }
+
+        function toggleMobilePanel() {
+            const panel = document.getElementById('ui-panel');
+            const isOpen = panel.classList.toggle('mobile-open');
+            document.getElementById('panel-toggle').innerText = isOpen ? 'Close' : 'Tools';
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerText = message;
+            document.getElementById('toast-region').appendChild(toast);
+            setTimeout(() => toast.remove(), 2600);
+        }
+
+        function toggleDeleteMode() {
+            deleteMode = !deleteMode;
+            const button = document.getElementById('mobile-delete-button');
+            button.classList.toggle('active', deleteMode);
+            button.innerText = deleteMode ? 'Deleting' : 'Delete';
+            showToast(deleteMode ? 'Delete mode on — tap a brick' : 'Delete mode off');
+        }
+
         const bSelector = document.getElementById('brick-selector');
         BRICK_TYPES.forEach((type, i) => {
-            const opt = document.createElement('div');
+            const opt = document.createElement('button');
+            opt.type = 'button';
             opt.className = 'brick-opt' + (i === 0 ? ' selected' : '');
             opt.innerText = type.label;
             if (type.preset) opt.style.background = 'rgba(76, 175, 80, 0.3)';
             opt.onclick = () => {
-                document.querySelectorAll('.brick-opt').forEach(el => el.classList.remove('selected'));
+                document.querySelectorAll('#brick-selector .brick-opt').forEach(el => el.classList.remove('selected'));
                 opt.classList.add('selected');
                 selectedBrickType = type;
                 if (type.color !== undefined) {
                     selectedColor = type.color;
+                    syncColorSelection();
                 }
                 updateGhost();
+                updateSelectionDisplay();
             };
             bSelector.appendChild(opt);
         });
@@ -325,16 +647,20 @@
 
         COLORS.forEach((color, i) => {
             // Brick Color Palette
-            const opt = document.createElement('div');
+            const opt = document.createElement('button');
+            opt.type = 'button';
             opt.className = 'color-opt';
             if (color === selectedColor) opt.classList.add('selected');
             opt.style.backgroundColor = '#' + color.toString(16).padStart(6, '0').toUpperCase();
             opt.title = COLOR_NAMES[i];
+            opt.setAttribute('aria-label', COLOR_NAMES[i]);
+            opt.dataset.color = color;
             opt.onclick = () => {
                 document.querySelectorAll('#color-palette .color-opt').forEach(el => el.classList.remove('selected'));
                 opt.classList.add('selected');
                 selectedColor = color;
                 updateGhost();
+                updateSelectionDisplay();
             };
             cPalette.appendChild(opt);
 
@@ -345,6 +671,8 @@
             if (color === 0x8A928D) bOpt.selected = true;
             bSelectorSelect.appendChild(bOpt);
         });
+
+        updateSelectionDisplay();
 
         bSelectorSelect.onchange = (e) => {
             recordHistory();
@@ -618,6 +946,14 @@
             });
         }
 
+        function rotateSelectedBrick() {
+            if (isMathMode) return;
+            currentRotation += Math.PI / 2;
+            if (ghostBrick) ghostBrick.rotation.y = currentRotation;
+            updateSelectionDisplay();
+            updateGhostPosition();
+        }
+
         // --- Interaction ---
         window.addEventListener('mousemove', (e) => {
             mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -638,10 +974,12 @@
                 redoWorld();
                 return;
             }
+            if (e.key === 'Escape' && deleteMode) {
+                toggleDeleteMode();
+                return;
+            }
             if (e.key.toLowerCase() === 'r') {
-                currentRotation += Math.PI / 2;
-                if (ghostBrick) ghostBrick.rotation.y = currentRotation;
-                updateGhostPosition();
+                rotateSelectedBrick();
             }
         });
 
@@ -693,7 +1031,7 @@
                 const intersect = intersects[0];
 
                 // DELETION LOGIC (Ctrl + click)
-                if (e.ctrlKey) {
+                if (e.ctrlKey || deleteMode) {
                     let obj = intersect.object;
                     while (obj.parent && obj.parent !== buildGroup && obj.parent !== scene) {
                         obj = obj.parent;
@@ -843,8 +1181,12 @@
 
         // --- Persistence (Save/Load) ---
         function updateHistoryButtons() {
-            document.getElementById('undo-button').disabled = undoStack.length === 0;
-            document.getElementById('redo-button').disabled = redoStack.length === 0;
+            const undoDisabled = undoStack.length === 0;
+            const redoDisabled = redoStack.length === 0;
+            document.getElementById('undo-button').disabled = undoDisabled;
+            document.getElementById('redo-button').disabled = redoDisabled;
+            document.getElementById('mobile-undo-button').disabled = undoDisabled;
+            document.getElementById('mobile-redo-button').disabled = redoDisabled;
         }
 
         function recordHistory() {
@@ -946,22 +1288,22 @@
                     redoStack.length = 0;
                     updateHistoryButtons();
                 }
-                if (showMessage) alert('World Loaded Successfully!');
+                if (showMessage) showToast('World loaded successfully');
             } catch (e) {
                 console.error(e);
-                if (showMessage) alert('Error loading world data.');
+                if (showMessage) showToast('Could not load that world file', 'error');
             }
         }
 
         function saveToBrowser() {
             localStorage.setItem('lego_save', serializeWorld());
-            alert('Saved to browser!');
+            showToast('World saved to this browser');
         }
 
         function loadFromBrowser() {
             const save = localStorage.getItem('lego_save');
             if (save) deserializeWorld(save);
-            else alert('No save found in browser.');
+            else showToast('No browser save was found', 'error');
         }
 
         function exportToFile() {
@@ -972,13 +1314,17 @@
             a.download = 'my-lego-creation.json';
             a.click();
             URL.revokeObjectURL(url);
+            showToast('World exported as JSON');
         }
 
         function importFromFile(event) {
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (e) => deserializeWorld(e.target.result);
+            reader.onload = (e) => {
+                deserializeWorld(e.target.result);
+                event.target.value = '';
+            };
             reader.readAsText(file);
         }
 
