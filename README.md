@@ -13,13 +13,17 @@ Open index.html in any modern browser, or visit the live demo on GitHub Pages.
 | Place brick | Left click |
 | Delete brick | Ctrl + click |
 | Rotate brick | R key |
+| Undo | Ctrl + Z |
+| Redo | Ctrl + Y or Ctrl + Shift + Z |
 | Orbit camera | Click + drag |
 | Zoom | Scroll wheel |
 | Expand baseplate | Click edge tab or use UI buttons |
 
 ## Features
 
-- 🧱 Multiple brick sizes (1×1, 1×2, 1×4, 2×2, 2×4)
+- 🧱 Multiple brick sizes (1×1, 1×2, 1×3, 2×2, 2×3, 2×4) plus slabs, slopes, and fences
+- ↩️ Undo and redo for building, deletion, expansion, and baseplate changes
+- ✅ Collision-aware placement with valid and blocked previews
 - 🌿 Preset blocks: Grass, Dirt, TNT, Stone, Wood, Leaves, Glass
 - 🎨 16-color palette + baseplate color picker
 - ♾️ Infinitely expandable world
