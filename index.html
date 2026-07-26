@@ -711,6 +711,16 @@
 
         <div id="panel-world" class="panel-view">
             <div class="panel-section">
+                <label>Atmosphere</label>
+                <select id="atmosphere-selector"
+                    style="width: 100%; padding: 9px; border-radius: 7px; border: 1px solid #b8c6cd; background: white; font-family: inherit;">
+                    <option value="clear">Clear</option>
+                    <option value="cloudy">Cloudy</option>
+                    <option value="rain">Rain</option>
+                    <option value="snow">Snow</option>
+                </select>
+            </div>
+            <div class="panel-section">
                 <label>Baseplate Color</label>
                 <select id="baseplate-selector"
                     style="width: 100%; padding: 9px; border-radius: 7px; border: 1px solid #b8c6cd; background: white; font-family: inherit;">
@@ -1179,12 +1189,282 @@
             showToast('Build fitted to view');
         }
 
-        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+        scene.add(ambientLight);
         const sun = new THREE.DirectionalLight(0xffffff, 0.8);
         sun.position.set(50, 50, 20);
         sun.castShadow = true;
         sun.shadow.mapSize.set(2048, 2048);
         scene.add(sun);
+
+        const ATMOSPHERES = {
+            clear: {
+                label: 'Clear',
+                skyTop: 0x278FD6,
+                skyBottom: 0xBDEBFF,
+                fog: 0xBDEBFF,
+                fogNear: 45,
+                fogFar: 135,
+                ambient: 0.78,
+                sun: 0.95,
+                cloudColor: 0xFFFFFF,
+                cloudOpacity: 0.72,
+                cloudCount: 7
+            },
+            cloudy: {
+                label: 'Cloudy',
+                skyTop: 0x718493,
+                skyBottom: 0xC2CBD0,
+                fog: 0xB5C0C6,
+                fogNear: 30,
+                fogFar: 100,
+                ambient: 0.7,
+                sun: 0.5,
+                cloudColor: 0xB7C0C5,
+                cloudOpacity: 0.86,
+                cloudCount: 15
+            },
+            rain: {
+                label: 'Rain',
+                skyTop: 0x465764,
+                skyBottom: 0x8E9DA5,
+                fog: 0x7D8C94,
+                fogNear: 22,
+                fogFar: 78,
+                ambient: 0.58,
+                sun: 0.3,
+                cloudColor: 0x6D787E,
+                cloudOpacity: 0.92,
+                cloudCount: 17,
+                precipitation: 'rain'
+            },
+            snow: {
+                label: 'Snow',
+                skyTop: 0xAEBFCC,
+                skyBottom: 0xEFF7FA,
+                fog: 0xE3ECEF,
+                fogNear: 25,
+                fogFar: 82,
+                ambient: 0.82,
+                sun: 0.52,
+                cloudColor: 0xD9E1E4,
+                cloudOpacity: 0.85,
+                cloudCount: 11,
+                precipitation: 'snow'
+            }
+        };
+
+        let currentAtmosphere = 'clear';
+        let atmosphereTime = 0;
+        let weatherPaused = document.hidden;
+        let weatherData = null;
+        let lastMobileWeatherMode = window.innerWidth <= 700;
+
+        const skyUniforms = {
+            topColor: { value: new THREE.Color(ATMOSPHERES.clear.skyTop) },
+            bottomColor: { value: new THREE.Color(ATMOSPHERES.clear.skyBottom) }
+        };
+        const skyDome = new THREE.Mesh(
+            new THREE.SphereGeometry(450, 32, 18),
+            new THREE.ShaderMaterial({
+                uniforms: skyUniforms,
+                side: THREE.BackSide,
+                depthWrite: false,
+                vertexShader: `
+                    varying float vSkyHeight;
+                    void main() {
+                        vSkyHeight = normalize(position).y * 0.5 + 0.5;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform vec3 topColor;
+                    uniform vec3 bottomColor;
+                    varying float vSkyHeight;
+                    void main() {
+                        float gradient = smoothstep(0.08, 0.82, vSkyHeight);
+                        gl_FragColor = vec4(mix(bottomColor, topColor, gradient), 1.0);
+                    }
+                `
+            })
+        );
+        skyDome.frustumCulled = false;
+        scene.add(skyDome);
+
+        const cloudLayer = new THREE.Group();
+        const weatherLayer = new THREE.Group();
+        scene.add(cloudLayer);
+        scene.add(weatherLayer);
+
+        function createSnowflakeTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 32;
+            canvas.height = 32;
+            const context = canvas.getContext('2d');
+            const gradient = context.createRadialGradient(16, 16, 1, 16, 16, 15);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            gradient.addColorStop(0.55, 'rgba(255, 255, 255, 0.9)');
+            gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            context.fillStyle = gradient;
+            context.fillRect(0, 0, 32, 32);
+            return new THREE.CanvasTexture(canvas);
+        }
+        const snowflakeTexture = createSnowflakeTexture();
+
+        function clearAtmosphereGroup(group) {
+            group.traverse(object => {
+                if (object.geometry) object.geometry.dispose();
+                if (object.material) {
+                    if (Array.isArray(object.material)) object.material.forEach(material => material.dispose());
+                    else object.material.dispose();
+                }
+            });
+            group.clear();
+        }
+
+        function rebuildClouds(config) {
+            clearAtmosphereGroup(cloudLayer);
+            const mobileScale = window.innerWidth <= 700 ? 0.55 : 1;
+            const count = Math.max(3, Math.round(config.cloudCount * mobileScale));
+            const cloudGeometry = new THREE.SphereGeometry(1, 10, 7);
+            const cloudMaterial = new THREE.MeshLambertMaterial({
+                color: config.cloudColor,
+                transparent: true,
+                opacity: config.cloudOpacity,
+                depthWrite: false,
+                fog: false
+            });
+            const featuredCloudPositions = [
+                [-9, 13, -12],
+                [8, 17, -24],
+                [-24, 12, 5]
+            ];
+
+            for (let index = 0; index < count; index++) {
+                const cloud = new THREE.Group();
+                const lobes = 4 + (index % 3);
+                for (let lobe = 0; lobe < lobes; lobe++) {
+                    const puff = new THREE.Mesh(cloudGeometry, cloudMaterial);
+                    puff.scale.set(
+                        3.5 + Math.random() * 3,
+                        1.4 + Math.random() * 1.2,
+                        2.2 + Math.random() * 2
+                    );
+                    puff.position.set(
+                        (lobe - (lobes - 1) / 2) * 3.2,
+                        Math.random() * 1.4,
+                        (Math.random() - 0.5) * 3
+                    );
+                    cloud.add(puff);
+                }
+                if (index < featuredCloudPositions.length) {
+                    cloud.position.set(...featuredCloudPositions[index]);
+                } else {
+                    const angle = (index / count) * Math.PI * 2 + Math.random() * 0.45;
+                    const radius = 18 + Math.random() * 38;
+                    cloud.position.set(
+                        Math.cos(angle) * radius,
+                        11 + Math.random() * 13,
+                        Math.sin(angle) * radius
+                    );
+                }
+                cloud.scale.setScalar(0.72);
+                cloud.userData.driftSpeed = 0.35 + Math.random() * 0.35;
+                cloud.userData.startX = cloud.position.x;
+                cloudLayer.add(cloud);
+            }
+        }
+
+        function rebuildPrecipitation(kind) {
+            clearAtmosphereGroup(weatherLayer);
+            weatherData = null;
+            if (!kind) return;
+
+            const isMobile = window.innerWidth <= 700;
+            const count = kind === 'rain'
+                ? (isMobile ? 130 : 320)
+                : (isMobile ? 90 : 220);
+
+            if (kind === 'rain') {
+                const positions = new Float32Array(count * 6);
+                const speeds = new Float32Array(count);
+                for (let index = 0; index < count; index++) {
+                    const offset = index * 6;
+                    const x = (Math.random() - 0.5) * 38;
+                    const y = camera.position.y - 6 + Math.random() * 24;
+                    const z = (Math.random() - 0.5) * 38;
+                    positions.set([x, y, z, x - 0.12, y - 0.9, z], offset);
+                    speeds[index] = 12 + Math.random() * 8;
+                }
+                const geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+                const rain = new THREE.LineSegments(
+                    geometry,
+                    new THREE.LineBasicMaterial({
+                        color: 0xB8D7E8,
+                        transparent: true,
+                        opacity: 0.62,
+                        depthWrite: false
+                    })
+                );
+                weatherLayer.add(rain);
+                weatherData = { kind, positions, speeds, object: rain, count };
+            } else {
+                const positions = new Float32Array(count * 3);
+                const speeds = new Float32Array(count);
+                for (let index = 0; index < count; index++) {
+                    const offset = index * 3;
+                    positions.set([
+                        (Math.random() - 0.5) * 34,
+                        camera.position.y - 5 + Math.random() * 22,
+                        (Math.random() - 0.5) * 34
+                    ], offset);
+                    speeds[index] = 1.1 + Math.random() * 1.4;
+                }
+                const geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+                const snow = new THREE.Points(
+                    geometry,
+                    new THREE.PointsMaterial({
+                        color: 0xFFFFFF,
+                        size: isMobile ? 0.11 : 0.14,
+                        map: snowflakeTexture,
+                        transparent: true,
+                        opacity: 0.9,
+                        depthWrite: false,
+                        sizeAttenuation: true
+                    })
+                );
+                weatherLayer.add(snow);
+                weatherData = { kind, positions, speeds, object: snow, count };
+            }
+        }
+
+        function applyAtmosphere(name, options = {}) {
+            const { recordChange = false, showMessage = false } = options;
+            const nextName = ATMOSPHERES[name] ? name : 'clear';
+            if (recordChange && nextName !== currentAtmosphere) recordHistory();
+
+            currentAtmosphere = nextName;
+            const config = ATMOSPHERES[currentAtmosphere];
+            document.getElementById('atmosphere-selector').value = currentAtmosphere;
+            skyUniforms.topColor.value.setHex(config.skyTop);
+            skyUniforms.bottomColor.value.setHex(config.skyBottom);
+            scene.background.setHex(config.skyBottom);
+            scene.fog.color.setHex(config.fog);
+            scene.fog.near = config.fogNear;
+            scene.fog.far = config.fogFar;
+            ambientLight.intensity = config.ambient;
+            sun.intensity = config.sun;
+            rebuildClouds(config);
+            rebuildPrecipitation(config.precipitation);
+            if (showMessage) showToast(`${config.label} atmosphere`);
+        }
+
+        document.getElementById('atmosphere-selector').onchange = event => {
+            applyAtmosphere(event.target.value, { recordChange: true, showMessage: true });
+        };
+        applyAtmosphere('clear');
 
         const interactableObjects = [];
         const baseMat = new THREE.MeshStandardMaterial({ color: DEFAULT_BASEPLATE_COLOR });
@@ -2020,6 +2300,7 @@
         function serializeWorld() {
             const data = {
                 baseplateColor: baseMat.color.getHex(),
+                atmosphere: currentAtmosphere,
                 baseplates: Array.from(activeBaseplates),
                 bricksSinceLastMath,
                 bricks: []
@@ -2068,6 +2349,7 @@
                 // Reconstruct
                 baseMat.color.setHex(data.baseplateColor);
                 document.getElementById('baseplate-selector').value = data.baseplateColor;
+                applyAtmosphere(data.atmosphere || 'clear');
 
                 data.baseplates.forEach(bp => {
                     const coords = bp.split(',').map(Number);
@@ -2131,10 +2413,59 @@
             reader.readAsText(file);
         }
 
+        const atmosphereClock = new THREE.Clock();
+
+        function updateAtmosphere(delta) {
+            atmosphereTime += delta;
+            skyDome.position.copy(camera.position);
+            cloudLayer.position.x = camera.position.x * 0.18;
+            cloudLayer.position.z = camera.position.z * 0.18;
+            cloudLayer.children.forEach(cloud => {
+                cloud.position.x += cloud.userData.driftSpeed * delta;
+                if (cloud.position.x > 105) cloud.position.x = -105;
+            });
+
+            if (!weatherData) return;
+            weatherLayer.position.x = camera.position.x;
+            weatherLayer.position.z = camera.position.z;
+
+            if (weatherData.kind === 'rain') {
+                for (let index = 0; index < weatherData.count; index++) {
+                    const offset = index * 6;
+                    const fall = weatherData.speeds[index] * delta;
+                    weatherData.positions[offset + 1] -= fall;
+                    weatherData.positions[offset + 4] -= fall;
+                    if (weatherData.positions[offset + 1] < camera.position.y - 8) {
+                        const newY = camera.position.y + 14 + Math.random() * 8;
+                        weatherData.positions[offset] = (Math.random() - 0.5) * 38;
+                        weatherData.positions[offset + 1] = newY;
+                        weatherData.positions[offset + 2] = (Math.random() - 0.5) * 38;
+                        weatherData.positions[offset + 3] = weatherData.positions[offset] - 0.12;
+                        weatherData.positions[offset + 4] = newY - 0.9;
+                        weatherData.positions[offset + 5] = weatherData.positions[offset + 2];
+                    }
+                }
+            } else {
+                for (let index = 0; index < weatherData.count; index++) {
+                    const offset = index * 3;
+                    weatherData.positions[offset] += Math.sin(atmosphereTime * 0.8 + index) * delta * 0.28;
+                    weatherData.positions[offset + 1] -= weatherData.speeds[index] * delta;
+                    if (weatherData.positions[offset + 1] < camera.position.y - 7) {
+                        weatherData.positions[offset] = (Math.random() - 0.5) * 34;
+                        weatherData.positions[offset + 1] = camera.position.y + 13 + Math.random() * 8;
+                        weatherData.positions[offset + 2] = (Math.random() - 0.5) * 34;
+                    }
+                }
+            }
+            weatherData.object.geometry.attributes.position.needsUpdate = true;
+        }
+
         function animate() {
             requestAnimationFrame(animate);
+            const delta = Math.min(atmosphereClock.getDelta(), 0.05);
             controls.update();
             updateGhostPosition(); // Keep ghost in sync with mouse/camera
+            if (!weatherPaused) updateAtmosphere(delta);
             renderer.render(scene, camera);
         }
         animate();
@@ -2143,6 +2474,18 @@
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
+            const isMobileWeatherMode = window.innerWidth <= 700;
+            if (isMobileWeatherMode !== lastMobileWeatherMode) {
+                lastMobileWeatherMode = isMobileWeatherMode;
+                const config = ATMOSPHERES[currentAtmosphere];
+                rebuildClouds(config);
+                rebuildPrecipitation(config.precipitation);
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            weatherPaused = document.hidden;
+            atmosphereClock.getDelta();
         });
 
     </script>
