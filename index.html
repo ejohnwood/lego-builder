@@ -585,14 +585,57 @@
 
     <script>
         // --- Constants & Config ---
-        const COLORS = [
-            0x000000, 0xFFFFFF, 0xB40000, 0x1E5AA8, 0xF2CD37, 0x58AB41, 0x00852B, 0x543324, 0x8A928D, 0x545955,
-            0xE4CD9E, 0x958A73, 0xFE8A18, 0xBBE90B, 0x008F9B, 0xAC78BA, 0xE4ADC8, 0x923978, 0xFF698F, 0x6074A1
+        const BRICK_COLORS = [
+            { value: 0x05131D, name: 'Black' },
+            { value: 0xF4F4F4, name: 'White' },
+            { value: 0xC91A09, name: 'Bright Red' },
+            { value: 0x0055BF, name: 'Bright Blue' },
+            { value: 0xF2CD37, name: 'Bright Yellow' },
+            { value: 0x4B9F4A, name: 'Bright Green' },
+            { value: 0x184632, name: 'Dark Green' },
+            { value: 0x582A12, name: 'Reddish Brown' },
+            { value: 0xA0A5A9, name: 'Light Bluish Gray' },
+            { value: 0x6C6E68, name: 'Dark Bluish Gray' },
+            { value: 0xE4CD9E, name: 'Tan' },
+            { value: 0xFE8A18, name: 'Orange' },
+            { value: 0xBBE90B, name: 'Lime' },
+            { value: 0x008F9B, name: 'Dark Turquoise' },
+            { value: 0xAC78BA, name: 'Medium Lavender' },
+            { value: 0x6074A1, name: 'Sand Blue' }
         ];
-        const COLOR_NAMES = [
-            'Black', 'White', 'Bright Red', 'Bright Blue', 'Bright Yellow', 'Bright Green', 'Dark Green', 'Reddish Brown', 'Light Bluish Gray', 'Dark Bluish Gray',
-            'Tan', 'Dark Tan', 'Orange', 'Lime Green', 'Dark Turquoise', 'Medium Lavender', 'Bright Pink', 'Magenta', 'Coral', 'Sand Blue'
+        const BASEPLATE_COLORS = [
+            { value: 0x4B9F4A, name: 'Bright Green' },
+            { value: 0x184632, name: 'Dark Green' },
+            { value: 0x0055BF, name: 'Bright Blue' },
+            { value: 0xE4CD9E, name: 'Tan' },
+            { value: 0xA0A5A9, name: 'Light Bluish Gray' },
+            { value: 0x6C6E68, name: 'Dark Bluish Gray' },
+            { value: 0xF4F4F4, name: 'White' },
+            { value: 0x05131D, name: 'Black' },
+            { value: 0x582A12, name: 'Reddish Brown' },
+            { value: 0x6074A1, name: 'Sand Blue' }
         ];
+        const DEFAULT_BASEPLATE_COLOR = 0xA0A5A9;
+        const LEGACY_COLOR_NAMES = new Map([
+            [0x000000, 'Black'],
+            [0xFFFFFF, 'White'],
+            [0xB40000, 'Bright Red'],
+            [0x1E5AA8, 'Bright Blue'],
+            [0x58AB41, 'Bright Green'],
+            [0x00852B, 'Dark Green'],
+            [0x543324, 'Reddish Brown'],
+            [0x8A928D, 'Light Bluish Gray'],
+            [0x545955, 'Dark Bluish Gray'],
+            [0x958A73, 'Dark Tan'],
+            [0xE4ADC8, 'Bright Pink'],
+            [0x923978, 'Magenta'],
+            [0xFF698F, 'Coral']
+        ]);
+        const COLOR_NAME_BY_VALUE = new Map([
+            ...LEGACY_COLOR_NAMES,
+            ...BRICK_COLORS.map(color => [color.value, color.name]),
+            ...BASEPLATE_COLORS.map(color => [color.value, color.name])
+        ]);
         const BRICK_TYPES = [
             { w: 1, d: 1, h: 1, label: '1x1' },
             { w: 1, d: 2, h: 1, label: '1x2' },
@@ -605,18 +648,18 @@
             { w: 2, d: 2, h: 0.5, label: 'Slab 2x2', type: 'slab' },
             { w: 1, d: 1, h: 1, label: 'Slope', type: 'slope' },
             { w: 0.3, d: 1, h: 0.3, label: 'Fence', type: 'fence' },
-            { w: 1, d: 1, h: 1, label: 'Grass', preset: 'grass', color: 0x58AB41 },
-            { w: 1, d: 1, h: 1, label: 'Dirt', preset: 'dirt', color: 0x543324 },
-            { w: 1, d: 1, h: 1, label: 'TNT', preset: 'tnt', color: 0xB40000 },
-            { w: 1, d: 1, h: 1, label: 'Stone', preset: 'stone', color: 0x8A928D },
-            { w: 1, d: 1, h: 1, label: 'Wood', preset: 'wood', color: 0x583927 },
-            { w: 1, d: 1, h: 1, label: 'Leaves', preset: 'leaves', color: 0x00852B },
-            { w: 1, d: 1, h: 1, label: 'Glass', preset: 'glass', color: 0xFFFFFF, opacity: 0.5 }
+            { w: 1, d: 1, h: 1, label: 'Grass', preset: 'grass', color: 0x4B9F4A },
+            { w: 1, d: 1, h: 1, label: 'Dirt', preset: 'dirt', color: 0x582A12 },
+            { w: 1, d: 1, h: 1, label: 'TNT', preset: 'tnt', color: 0xC91A09 },
+            { w: 1, d: 1, h: 1, label: 'Stone', preset: 'stone', color: 0xA0A5A9 },
+            { w: 1, d: 1, h: 1, label: 'Wood', preset: 'wood', color: 0x582A12 },
+            { w: 1, d: 1, h: 1, label: 'Leaves', preset: 'leaves', color: 0x184632 },
+            { w: 1, d: 1, h: 1, label: 'Glass', preset: 'glass', color: 0xF4F4F4, opacity: 0.5 }
         ];
 
         // --- Game State ---
         let selectedBrickType = BRICK_TYPES[0];
-        let selectedColor = COLORS[0];
+        let selectedColor = BRICK_COLORS[0].value;
         let bricksPlacedTotal = 0;
         let bricksSinceLastMath = 0;
         let isMathMode = false;
@@ -641,8 +684,7 @@
 
         // --- UI Initialization ---
         function getColorName(color) {
-            const index = COLORS.indexOf(color);
-            return index >= 0 ? COLOR_NAMES[index] : `#${color.toString(16).padStart(6, '0').toUpperCase()}`;
+            return COLOR_NAME_BY_VALUE.get(color) || `#${color.toString(16).padStart(6, '0').toUpperCase()}`;
         }
 
         function updateSelectionDisplay() {
@@ -738,30 +780,30 @@
         const cPalette = document.getElementById('color-palette');
         const bSelectorSelect = document.getElementById('baseplate-selector');
 
-        COLORS.forEach((color, i) => {
-            // Brick Color Palette
+        BRICK_COLORS.forEach(({ value, name }) => {
             const opt = document.createElement('button');
             opt.type = 'button';
             opt.className = 'color-opt';
-            if (color === selectedColor) opt.classList.add('selected');
-            opt.style.backgroundColor = '#' + color.toString(16).padStart(6, '0').toUpperCase();
-            opt.title = COLOR_NAMES[i];
-            opt.setAttribute('aria-label', COLOR_NAMES[i]);
-            opt.dataset.color = color;
+            if (value === selectedColor) opt.classList.add('selected');
+            opt.style.backgroundColor = '#' + value.toString(16).padStart(6, '0').toUpperCase();
+            opt.title = name;
+            opt.setAttribute('aria-label', name);
+            opt.dataset.color = value;
             opt.onclick = () => {
                 document.querySelectorAll('#color-palette .color-opt').forEach(el => el.classList.remove('selected'));
                 opt.classList.add('selected');
-                selectedColor = color;
+                selectedColor = value;
                 updateGhost();
                 updateSelectionDisplay();
             };
             cPalette.appendChild(opt);
+        });
 
-            // Baseplate Color Dropdown
+        BASEPLATE_COLORS.forEach(({ value, name }) => {
             const bOpt = document.createElement('option');
-            bOpt.value = color;
-            bOpt.innerText = COLOR_NAMES[i];
-            if (color === 0x8A928D) bOpt.selected = true;
+            bOpt.value = value;
+            bOpt.innerText = name;
+            if (value === DEFAULT_BASEPLATE_COLOR) bOpt.selected = true;
             bSelectorSelect.appendChild(bOpt);
         });
 
@@ -847,7 +889,7 @@
         scene.add(sun);
 
         const interactableObjects = [];
-        const baseMat = new THREE.MeshStandardMaterial({ color: 0x8A928D });
+        const baseMat = new THREE.MeshStandardMaterial({ color: DEFAULT_BASEPLATE_COLOR });
 
         const activeBaseplates = new Set();
         function createBaseplate(x, z) {
