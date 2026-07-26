@@ -67,6 +67,36 @@
             gap: 8px;
         }
 
+        .piece-category-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .piece-category-tab {
+            min-height: 34px;
+            padding: 6px 8px;
+            border: 1px solid rgba(34, 65, 82, 0.14);
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.55);
+            color: #344955;
+            cursor: pointer;
+            font: inherit;
+            font-size: 0.72rem;
+            font-weight: bold;
+        }
+
+        .piece-category-tab:hover {
+            background: rgba(255, 255, 255, 0.85);
+        }
+
+        .piece-category-tab.active {
+            border-color: #278d52;
+            background: #278d52;
+            color: white;
+        }
+
         .panel-header {
             display: flex;
             align-items: center;
@@ -464,7 +494,11 @@
 
         <div id="panel-build" class="panel-view active">
             <div class="panel-section">
-                <label>Brick Type</label>
+                <label>Piece Type</label>
+                <div id="piece-category-tabs" class="piece-category-tabs" role="tablist"
+                    aria-label="Piece categories">
+                    <!-- Dynamically populated -->
+                </div>
                 <div id="brick-selector" class="grid-select">
                     <!-- Dynamically populated -->
                 </div>
@@ -636,26 +670,50 @@
             ...BRICK_COLORS.map(color => [color.value, color.name]),
             ...BASEPLATE_COLORS.map(color => [color.value, color.name])
         ]);
-        const BRICK_TYPES = [
-            { w: 1, d: 1, h: 1, label: '1x1' },
-            { w: 1, d: 2, h: 1, label: '1x2' },
-            { w: 1, d: 3, h: 1, label: '1x3' },
-            { w: 2, d: 2, h: 1, label: '2x2' },
-            { w: 2, d: 3, h: 1, label: '2x3' },
-            { w: 2, d: 4, h: 1, label: '2x4' },
-            { w: 1, d: 1, h: 0.5, label: 'Slab 1x1', type: 'slab' },
-            { w: 1, d: 2, h: 0.5, label: 'Slab 1x2', type: 'slab' },
-            { w: 2, d: 2, h: 0.5, label: 'Slab 2x2', type: 'slab' },
-            { w: 1, d: 1, h: 1, label: 'Slope', type: 'slope' },
-            { w: 0.3, d: 1, h: 0.3, label: 'Fence', type: 'fence' },
-            { w: 1, d: 1, h: 1, label: 'Grass', preset: 'grass', color: 0x4B9F4A },
-            { w: 1, d: 1, h: 1, label: 'Dirt', preset: 'dirt', color: 0x582A12 },
-            { w: 1, d: 1, h: 1, label: 'TNT', preset: 'tnt', color: 0xC91A09 },
-            { w: 1, d: 1, h: 1, label: 'Stone', preset: 'stone', color: 0xA0A5A9 },
-            { w: 1, d: 1, h: 1, label: 'Wood', preset: 'wood', color: 0x582A12 },
-            { w: 1, d: 1, h: 1, label: 'Leaves', preset: 'leaves', color: 0x184632 },
-            { w: 1, d: 1, h: 1, label: 'Glass', preset: 'glass', color: 0xF4F4F4, opacity: 0.5 }
+        const PIECE_CATEGORIES = [
+            { id: 'bricks', label: 'Bricks' },
+            { id: 'plates', label: 'Plates' },
+            { id: 'special', label: 'Special' },
+            { id: 'world', label: 'World Blocks' }
         ];
+        const BRICK_TYPES = [
+            { w: 1, d: 1, h: 1, label: '1x1', category: 'bricks' },
+            { w: 1, d: 2, h: 1, label: '1x2', category: 'bricks' },
+            { w: 1, d: 3, h: 1, label: '1x3', category: 'bricks' },
+            { w: 1, d: 4, h: 1, label: '1x4', category: 'bricks' },
+            { w: 1, d: 6, h: 1, label: '1x6', category: 'bricks' },
+            { w: 2, d: 2, h: 1, label: '2x2', category: 'bricks' },
+            { w: 2, d: 3, h: 1, label: '2x3', category: 'bricks' },
+            { w: 2, d: 4, h: 1, label: '2x4', category: 'bricks' },
+            { w: 2, d: 6, h: 1, label: '2x6', category: 'bricks' },
+            { w: 2, d: 8, h: 1, label: '2x8', category: 'bricks' },
+            { w: 1, d: 1, h: 0.5, label: 'Plate 1x1', type: 'slab', category: 'plates' },
+            { w: 1, d: 2, h: 0.5, label: 'Plate 1x2', type: 'slab', category: 'plates' },
+            { w: 1, d: 4, h: 0.5, label: 'Plate 1x4', type: 'slab', category: 'plates' },
+            { w: 1, d: 6, h: 0.5, label: 'Plate 1x6', type: 'slab', category: 'plates' },
+            { w: 2, d: 2, h: 0.5, label: 'Plate 2x2', type: 'slab', category: 'plates' },
+            { w: 2, d: 4, h: 0.5, label: 'Plate 2x4', type: 'slab', category: 'plates' },
+            { w: 2, d: 6, h: 0.5, label: 'Plate 2x6', type: 'slab', category: 'plates' },
+            { w: 1, d: 1, h: 1, label: 'Slope', type: 'slope', category: 'special' },
+            { w: 0.3, d: 1, h: 0.3, label: 'Fence', type: 'fence', category: 'special' },
+            { w: 1, d: 1, h: 1, label: 'Grass', preset: 'grass', color: 0x4B9F4A, category: 'world' },
+            { w: 1, d: 1, h: 1, label: 'Dirt', preset: 'dirt', color: 0x582A12, category: 'world' },
+            { w: 1, d: 1, h: 1, label: 'TNT', preset: 'tnt', color: 0xC91A09, category: 'world' },
+            { w: 1, d: 1, h: 1, label: 'Stone', preset: 'stone', color: 0xA0A5A9, category: 'world' },
+            { w: 1, d: 1, h: 1, label: 'Wood', preset: 'wood', color: 0x582A12, category: 'world' },
+            { w: 1, d: 1, h: 1, label: 'Leaves', preset: 'leaves', color: 0x184632, category: 'world' },
+            { w: 1, d: 1, h: 1, label: 'Glass', preset: 'glass', color: 0xF4F4F4, opacity: 0.5, category: 'world' }
+        ];
+        const LEGACY_BRICK_TYPE_LABELS = new Map([
+            ['Slab 1x1', 'Plate 1x1'],
+            ['Slab 1x2', 'Plate 1x2'],
+            ['Slab 2x2', 'Plate 2x2']
+        ]);
+
+        function getBrickTypeByLabel(label) {
+            const currentLabel = LEGACY_BRICK_TYPE_LABELS.get(label) || label;
+            return BRICK_TYPES.find(type => type.label === currentLabel) || BRICK_TYPES[0];
+        }
 
         // --- Game State ---
         let selectedBrickType = BRICK_TYPES[0];
@@ -670,6 +728,7 @@
         let moveSelectedMode = false;
         let selectedBrick = null;
         let selectionHelper = null;
+        let selectedPieceCategory = selectedBrickType.category;
         const undoStack = [];
         const redoStack = [];
         const HISTORY_LIMIT = 50;
@@ -757,25 +816,62 @@
         }
 
         const bSelector = document.getElementById('brick-selector');
-        BRICK_TYPES.forEach((type, i) => {
-            const opt = document.createElement('button');
-            opt.type = 'button';
-            opt.className = 'brick-opt' + (i === 0 ? ' selected' : '');
-            opt.innerText = type.label;
-            if (type.preset) opt.style.background = 'rgba(76, 175, 80, 0.3)';
-            opt.onclick = () => {
-                document.querySelectorAll('#brick-selector .brick-opt').forEach(el => el.classList.remove('selected'));
-                opt.classList.add('selected');
-                selectedBrickType = type;
-                if (type.color !== undefined) {
-                    selectedColor = type.color;
-                    syncColorSelection();
-                }
-                updateGhost();
-                updateSelectionDisplay();
-            };
-            bSelector.appendChild(opt);
+        const pieceCategoryTabs = document.getElementById('piece-category-tabs');
+
+        function selectBrickType(type) {
+            selectedBrickType = type;
+            if (type.color !== undefined) {
+                selectedColor = type.color;
+                syncColorSelection();
+            }
+            updateGhost();
+            updateSelectionDisplay();
+        }
+
+        function renderBrickSelector() {
+            bSelector.replaceChildren();
+            BRICK_TYPES
+                .filter(type => type.category === selectedPieceCategory)
+                .forEach(type => {
+                    const opt = document.createElement('button');
+                    opt.type = 'button';
+                    opt.className = 'brick-opt' + (type === selectedBrickType ? ' selected' : '');
+                    opt.innerText = type.label;
+                    opt.dataset.typeLabel = type.label;
+                    if (type.preset) opt.style.background = 'rgba(76, 175, 80, 0.3)';
+                    opt.onclick = () => {
+                        document.querySelectorAll('#brick-selector .brick-opt').forEach(el => el.classList.remove('selected'));
+                        opt.classList.add('selected');
+                        selectBrickType(type);
+                    };
+                    bSelector.appendChild(opt);
+                });
+        }
+
+        function setPieceCategory(category) {
+            selectedPieceCategory = category;
+            document.querySelectorAll('.piece-category-tab').forEach(button => {
+                button.classList.toggle('active', button.dataset.pieceCategory === category);
+                button.setAttribute('aria-selected', String(button.dataset.pieceCategory === category));
+            });
+            if (selectedBrickType.category !== category) {
+                selectBrickType(BRICK_TYPES.find(type => type.category === category));
+            }
+            renderBrickSelector();
+        }
+
+        PIECE_CATEGORIES.forEach((category, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'piece-category-tab' + (index === 0 ? ' active' : '');
+            button.dataset.pieceCategory = category.id;
+            button.innerText = category.label;
+            button.setAttribute('role', 'tab');
+            button.setAttribute('aria-selected', String(index === 0));
+            button.onclick = () => setPieceCategory(category.id);
+            pieceCategoryTabs.appendChild(button);
         });
+        renderBrickSelector();
 
         const cPalette = document.getElementById('color-palette');
         const bSelectorSelect = document.getElementById('baseplate-selector');
@@ -1103,7 +1199,7 @@
                 return;
             }
 
-            const type = BRICK_TYPES.find(item => item.label === selectedBrick.userData.typeLabel) || BRICK_TYPES[0];
+            const type = getBrickTypeByLabel(selectedBrick.userData.typeLabel);
             const degrees = ((Math.round(selectedBrick.rotation.y * 180 / Math.PI) % 360) + 360) % 360;
             document.getElementById('edit-selection-name').innerText = type.label;
             document.getElementById('edit-selection-details').innerText =
@@ -1147,12 +1243,10 @@
 
         function useSelectedBrickAsTool() {
             if (!selectedBrick) return;
-            selectedBrickType = BRICK_TYPES.find(item => item.label === selectedBrick.userData.typeLabel) || BRICK_TYPES[0];
+            selectedBrickType = getBrickTypeByLabel(selectedBrick.userData.typeLabel);
             selectedColor = selectedBrick.userData.color;
             currentRotation = selectedBrick.rotation.y;
-            document.querySelectorAll('#brick-selector .brick-opt').forEach(button => {
-                button.classList.toggle('selected', button.innerText === selectedBrickType.label);
-            });
+            setPieceCategory(selectedBrickType.category);
             syncColorSelection();
             updateGhost();
             updateSelectionDisplay();
@@ -1176,7 +1270,7 @@
 
         function rotateExistingBrick() {
             if (!selectedBrick) return;
-            const type = BRICK_TYPES.find(item => item.label === selectedBrick.userData.typeLabel) || BRICK_TYPES[0];
+            const type = getBrickTypeByLabel(selectedBrick.userData.typeLabel);
             const nextRotation = selectedBrick.rotation.y + Math.PI / 2;
             if (!isPlacementValid(selectedBrick.position, type, nextRotation, selectedBrick)) {
                 showToast('That rotation would overlap another brick', 'error');
@@ -1201,7 +1295,7 @@
 
         function duplicateSelectedBrick() {
             if (!selectedBrick) return;
-            const type = BRICK_TYPES.find(item => item.label === selectedBrick.userData.typeLabel) || BRICK_TYPES[0];
+            const type = getBrickTypeByLabel(selectedBrick.userData.typeLabel);
             const bounds = getLogicalBounds(selectedBrick.position, type, selectedBrick.rotation.y);
             const width = bounds.maxX - bounds.minX;
             const depth = bounds.maxZ - bounds.minZ;
@@ -1278,7 +1372,7 @@
             const candidateBounds = getLogicalBounds(position, type, rotation);
             return !buildGroup.children.some(brick => {
                 if (brick === ignoredBrick) return false;
-                const brickType = BRICK_TYPES.find(item => item.label === brick.userData.typeLabel) || BRICK_TYPES[0];
+                const brickType = getBrickTypeByLabel(brick.userData.typeLabel);
                 const brickBounds = getLogicalBounds(brick.position, brickType, brick.rotation.y);
                 return boundsOverlap(candidateBounds, brickBounds);
             });
@@ -1502,9 +1596,7 @@
             const actualD = isRotated ? w : d;
             let x, y, z;
             const hitBrick = getBrickFromObject(intersect.object);
-            const hitType = hitBrick
-                ? (BRICK_TYPES.find(type => type.label === hitBrick.userData.typeLabel) || BRICK_TYPES[0])
-                : null;
+            const hitType = hitBrick ? getBrickTypeByLabel(hitBrick.userData.typeLabel) : null;
 
             if (worldNormal.y > 0.5) {
                 y = hitBrick ? hitBrick.position.y + (hitType.h || 1) : 0;
@@ -1628,7 +1720,7 @@
                 // Find brick type index
                 // Note: We'd ideally store a UID, but index works if order is stable
                 // For safety, let's store the label or props
-                const type = BRICK_TYPES.find(t => t.label === brick.userData.typeLabel) || BRICK_TYPES[0];
+                const type = getBrickTypeByLabel(brick.userData.typeLabel);
                 data.bricks.push({
                     typeLabel: type.label,
                     color: brick.userData.color,
@@ -1674,7 +1766,7 @@
                 });
 
                 data.bricks.forEach(b => {
-                    const type = BRICK_TYPES.find(t => t.label === b.typeLabel) || BRICK_TYPES[0];
+                    const type = getBrickTypeByLabel(b.typeLabel);
                     const brick = createBrick(type, b.color, b.rot);
                     brick.position.set(b.pos.x, b.pos.y, b.pos.z);
                     brick.userData = { typeLabel: type.label, color: b.color }; // Ensure userData is restored
