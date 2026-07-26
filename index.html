@@ -112,7 +112,7 @@
 
         .selection-summary {
             display: grid;
-            grid-template-columns: 34px 1fr auto;
+            grid-template-columns: 34px 1fr 48px;
             align-items: center;
             gap: 10px;
             padding: 10px;
@@ -196,6 +196,175 @@
             transition: all 0.2s;
             font-size: 0.7em;
             font-weight: bold;
+        }
+
+        #brick-selector .brick-opt {
+            min-width: 0;
+            height: 68px;
+            aspect-ratio: auto;
+            flex-direction: column;
+            gap: 4px;
+            padding: 4px 2px;
+            line-height: 1.05;
+        }
+
+        .piece-label {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.66rem;
+        }
+
+        .piece-preview {
+            --piece-color: #c91a09;
+            position: relative;
+            display: flex;
+            width: 46px;
+            height: 34px;
+            align-items: flex-end;
+            justify-content: center;
+            flex: 0 0 auto;
+        }
+
+        .selection-summary .piece-preview {
+            width: 48px;
+            height: 38px;
+        }
+
+        .preview-shape {
+            position: relative;
+            display: block;
+            box-sizing: border-box;
+        }
+
+        .preview-brick .preview-shape,
+        .preview-slab .preview-shape {
+            width: var(--preview-width, 34px);
+            height: var(--preview-height, 17px);
+            margin-bottom: 4px;
+            border: 1px solid rgba(0, 0, 0, 0.28);
+            border-radius: 2px;
+            background: var(--piece-color);
+            box-shadow: inset -5px -4px 0 rgba(0, 0, 0, 0.13);
+            transform: skewY(-4deg);
+        }
+
+        .preview-brick .preview-shape::before,
+        .preview-slab .preview-shape::before {
+            content: "";
+            position: absolute;
+            top: -5px;
+            left: 4px;
+            width: 7px;
+            height: 5px;
+            border: 1px solid rgba(0, 0, 0, 0.25);
+            border-radius: 50% 50% 35% 35%;
+            background: var(--piece-color);
+            box-shadow: var(--stud-shadows, 10px 0 0 var(--piece-color));
+        }
+
+        .preview-slope .preview-shape {
+            width: 34px;
+            height: 23px;
+            margin-bottom: 3px;
+            border: 1px solid rgba(0, 0, 0, 0.28);
+            background: var(--piece-color);
+            clip-path: polygon(0 100%, 100% 100%, 100% 0);
+        }
+
+        .preview-fence .preview-shape {
+            width: 38px;
+            height: 28px;
+            margin-bottom: 2px;
+            background:
+                linear-gradient(90deg, var(--piece-color) 0 5px, transparent 5px 33px, var(--piece-color) 33px),
+                linear-gradient(transparent 5px, var(--piece-color) 5px 9px, transparent 9px 18px, var(--piece-color) 18px 22px, transparent 22px);
+            filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.2));
+        }
+
+        .preview-grass .preview-shape,
+        .preview-dirt .preview-shape,
+        .preview-tnt .preview-shape,
+        .preview-stone .preview-shape,
+        .preview-wood .preview-shape,
+        .preview-glass .preview-shape {
+            width: 28px;
+            height: 28px;
+            margin-bottom: 2px;
+            border: 1px solid rgba(0, 0, 0, 0.3);
+            box-shadow: inset -5px -4px 0 rgba(0, 0, 0, 0.12);
+            transform: rotate(-3deg);
+        }
+
+        .preview-grass .preview-shape {
+            background: linear-gradient(#4b9f4a 0 30%, #582a12 30%);
+        }
+
+        .preview-dirt .preview-shape {
+            background: radial-gradient(circle at 30% 30%, #3f1f10 0 2px, transparent 3px), #582a12;
+        }
+
+        .preview-tnt .preview-shape {
+            background: linear-gradient(#c91a09 0 34%, #f4f4f4 34% 66%, #c91a09 66%);
+        }
+
+        .preview-tnt .preview-shape::after {
+            content: "TNT";
+            position: absolute;
+            top: 10px;
+            left: 4px;
+            color: #05131d;
+            font-size: 7px;
+            font-weight: 900;
+        }
+
+        .preview-stone .preview-shape {
+            background: linear-gradient(135deg, #a0a5a9 0 45%, #6c6e68 45% 56%, #a0a5a9 56%);
+        }
+
+        .preview-wood .preview-shape {
+            background: repeating-linear-gradient(90deg, #582a12 0 6px, #3f1f10 6px 8px);
+        }
+
+        .preview-glass .preview-shape {
+            border: 4px solid #6074a1;
+            background: rgba(244, 244, 244, 0.32);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+        }
+
+        .preview-leaves .preview-shape,
+        .preview-shrub .preview-shape {
+            width: 25px;
+            height: 20px;
+            margin-bottom: 5px;
+            border-radius: 50%;
+            background: var(--piece-color);
+            box-shadow:
+                -9px 3px 0 -2px var(--piece-color),
+                9px 3px 0 -2px var(--piece-color),
+                0 -7px 0 -2px var(--piece-color),
+                0 6px 0 3px #184632;
+            filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.18));
+        }
+
+        .preview-tree .preview-shape {
+            width: 8px;
+            height: 20px;
+            margin-bottom: 2px;
+            background: #582a12;
+        }
+
+        .preview-tree .preview-shape::before {
+            content: "";
+            position: absolute;
+            top: -10px;
+            left: -11px;
+            width: 30px;
+            height: 23px;
+            border-radius: 50%;
+            background: var(--piece-color);
+            box-shadow: -7px 4px 0 -3px var(--piece-color), 7px 4px 0 -3px var(--piece-color);
         }
 
         .brick-opt:hover,
@@ -478,7 +647,7 @@
                 <div id="selected-piece-name">1x1</div>
                 <div id="selected-color-name">Black</div>
             </div>
-            <span aria-hidden="true">🧱</span>
+            <div id="selected-piece-preview" aria-hidden="true"></div>
         </div>
 
         <div class="panel-tabs" role="tablist" aria-label="Builder tools">
@@ -753,6 +922,9 @@
             document.getElementById('selected-color-name').innerText = getColorName(selectedColor);
             document.getElementById('selected-color-swatch').style.backgroundColor =
                 '#' + selectedColor.toString(16).padStart(6, '0').toUpperCase();
+            document.getElementById('selected-piece-preview').replaceChildren(
+                createPiecePreview(selectedBrickType, selectedColor)
+            );
             const degrees = ((Math.round(currentRotation * 180 / Math.PI) % 360) + 360) % 360;
             document.getElementById('selected-rotation').innerText = `${degrees}°`;
         }
@@ -820,6 +992,30 @@
         const bSelector = document.getElementById('brick-selector');
         const pieceCategoryTabs = document.getElementById('piece-category-tabs');
 
+        function createPiecePreview(type, previewColor = type.color ?? 0xC91A09) {
+            const previewKind = type.type || type.preset || 'brick';
+            const preview = document.createElement('span');
+            preview.className = `piece-preview preview-${previewKind}`;
+            preview.style.setProperty('--piece-color', `#${previewColor.toString(16).padStart(6, '0')}`);
+
+            if (previewKind === 'brick' || previewKind === 'slab') {
+                const longestSide = Math.max(type.w, type.d);
+                preview.style.setProperty('--preview-width', `${Math.min(42, 22 + longestSide * 3)}px`);
+                preview.style.setProperty('--preview-height', previewKind === 'slab' ? '8px' : '17px');
+                const visibleStuds = Math.min(4, longestSide);
+                const studShadows = Array.from(
+                    { length: Math.max(0, visibleStuds - 1) },
+                    (_, index) => `${(index + 1) * 8}px 0 0 var(--piece-color)`
+                );
+                preview.style.setProperty('--stud-shadows', studShadows.join(', '));
+            }
+
+            const shape = document.createElement('span');
+            shape.className = 'preview-shape';
+            preview.appendChild(shape);
+            return preview;
+        }
+
         function selectBrickType(type) {
             selectedBrickType = type;
             if (type.color !== undefined) {
@@ -838,9 +1034,13 @@
                     const opt = document.createElement('button');
                     opt.type = 'button';
                     opt.className = 'brick-opt' + (type === selectedBrickType ? ' selected' : '');
-                    opt.innerText = type.label;
                     opt.dataset.typeLabel = type.label;
-                    if (type.preset) opt.style.background = 'rgba(76, 175, 80, 0.3)';
+                    opt.setAttribute('aria-label', type.label);
+                    opt.appendChild(createPiecePreview(type));
+                    const label = document.createElement('span');
+                    label.className = 'piece-label';
+                    label.innerText = type.label;
+                    opt.appendChild(label);
                     opt.onclick = () => {
                         document.querySelectorAll('#brick-selector .brick-opt').forEach(el => el.classList.remove('selected'));
                         opt.classList.add('selected');
