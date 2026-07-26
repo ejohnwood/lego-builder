@@ -687,22 +687,24 @@
             { w: 2, d: 4, h: 1, label: '2x4', category: 'bricks' },
             { w: 2, d: 6, h: 1, label: '2x6', category: 'bricks' },
             { w: 2, d: 8, h: 1, label: '2x8', category: 'bricks' },
-            { w: 1, d: 1, h: 0.5, label: 'Plate 1x1', type: 'slab', category: 'plates' },
-            { w: 1, d: 2, h: 0.5, label: 'Plate 1x2', type: 'slab', category: 'plates' },
-            { w: 1, d: 4, h: 0.5, label: 'Plate 1x4', type: 'slab', category: 'plates' },
-            { w: 1, d: 6, h: 0.5, label: 'Plate 1x6', type: 'slab', category: 'plates' },
-            { w: 2, d: 2, h: 0.5, label: 'Plate 2x2', type: 'slab', category: 'plates' },
-            { w: 2, d: 4, h: 0.5, label: 'Plate 2x4', type: 'slab', category: 'plates' },
-            { w: 2, d: 6, h: 0.5, label: 'Plate 2x6', type: 'slab', category: 'plates' },
+            { w: 1, d: 1, h: 1 / 3, label: 'Plate 1x1', type: 'slab', category: 'plates' },
+            { w: 1, d: 2, h: 1 / 3, label: 'Plate 1x2', type: 'slab', category: 'plates' },
+            { w: 1, d: 4, h: 1 / 3, label: 'Plate 1x4', type: 'slab', category: 'plates' },
+            { w: 1, d: 6, h: 1 / 3, label: 'Plate 1x6', type: 'slab', category: 'plates' },
+            { w: 2, d: 2, h: 1 / 3, label: 'Plate 2x2', type: 'slab', category: 'plates' },
+            { w: 2, d: 4, h: 1 / 3, label: 'Plate 2x4', type: 'slab', category: 'plates' },
+            { w: 2, d: 6, h: 1 / 3, label: 'Plate 2x6', type: 'slab', category: 'plates' },
             { w: 1, d: 1, h: 1, label: 'Slope', type: 'slope', category: 'special' },
-            { w: 0.3, d: 1, h: 0.3, label: 'Fence', type: 'fence', category: 'special' },
+            { w: 1, d: 3, h: 1.5, label: 'Fence', type: 'fence', category: 'special' },
             { w: 1, d: 1, h: 1, label: 'Grass', preset: 'grass', color: 0x4B9F4A, category: 'world' },
             { w: 1, d: 1, h: 1, label: 'Dirt', preset: 'dirt', color: 0x582A12, category: 'world' },
             { w: 1, d: 1, h: 1, label: 'TNT', preset: 'tnt', color: 0xC91A09, category: 'world' },
             { w: 1, d: 1, h: 1, label: 'Stone', preset: 'stone', color: 0xA0A5A9, category: 'world' },
             { w: 1, d: 1, h: 1, label: 'Wood', preset: 'wood', color: 0x582A12, category: 'world' },
-            { w: 1, d: 1, h: 1, label: 'Leaves', preset: 'leaves', color: 0x184632, category: 'world' },
-            { w: 1, d: 1, h: 1, label: 'Glass', preset: 'glass', color: 0xF4F4F4, opacity: 0.5, category: 'world' }
+            { w: 1, d: 1, h: 1.2, label: 'Leaves', preset: 'leaves', color: 0x184632, category: 'world' },
+            { w: 1, d: 1, h: 1, label: 'Glass', preset: 'glass', color: 0xF4F4F4, opacity: 0.5, category: 'world' },
+            { w: 2, d: 2, h: 1.35, label: 'Shrub', type: 'shrub', preset: 'shrub', color: 0x4B9F4A, category: 'world' },
+            { w: 3, d: 3, h: 4, label: 'Tree', type: 'tree', preset: 'tree', color: 0x184632, category: 'world' }
         ];
         const LEGACY_BRICK_TYPE_LABELS = new Map([
             ['Slab 1x1', 'Plate 1x1'],
@@ -1071,109 +1073,170 @@
         const raycaster = new THREE.Raycaster();
         const mouse = new THREE.Vector2();
 
-        // --- Ghost Brick ---
-        let ghostBrick;
-        function updateGhost() {
-            if (ghostBrick) scene.remove(ghostBrick);
-
-            const type = selectedBrickType;
+        function createPieceGeometry(type, color, preview = false) {
             const w = type.w;
             const d = type.d;
             const h = type.h || 1;
-            const opacity = type.opacity || 0.5;
-
+            const pieceOpacity = type.opacity ?? 1;
             const group = new THREE.Group();
-            let geo;
+
+            function addMesh(geometry, meshColor = color, opacity = pieceOpacity) {
+                const renderedOpacity = preview ? Math.min(opacity, 0.5) : opacity;
+                const mesh = new THREE.Mesh(
+                    geometry,
+                    new THREE.MeshStandardMaterial({
+                        color: meshColor,
+                        transparent: renderedOpacity < 1,
+                        opacity: renderedOpacity
+                    })
+                );
+                mesh.castShadow = !preview;
+                mesh.receiveShadow = !preview;
+                mesh.userData.baseColor = meshColor;
+                mesh.userData.baseOpacity = renderedOpacity;
+                group.add(mesh);
+                return mesh;
+            }
+
+            function addBox(width, height, depth, x, y, z, meshColor = color, opacity = pieceOpacity) {
+                const geometry = new THREE.BoxGeometry(width, height, depth);
+                const mesh = addMesh(geometry, meshColor, opacity);
+                mesh.position.set(x, y, z);
+                return mesh;
+            }
+
+            function addStud(x, y, z, meshColor = color) {
+                const stud = addMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 20), meshColor);
+                stud.position.set(x, y, z);
+                return stud;
+            }
+
             if (type.type === 'slope') {
                 const shape = new THREE.Shape();
                 shape.moveTo(0, 0);
                 shape.lineTo(w, 0);
                 shape.lineTo(0, h);
                 shape.lineTo(0, 0);
-                const extrudeSettings = { depth: d, bevelEnabled: false };
-                geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-                geo.rotateY(Math.PI / 2);
-                geo.translate(-d / 2, 0, w / 2); // Center on X and Z, base at Y=0
+                const geometry = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false });
+                geometry.rotateY(Math.PI / 2);
+                geometry.translate(-d / 2, 0, w / 2);
+                addMesh(geometry);
             } else if (type.type === 'fence') {
-                geo = new THREE.CylinderGeometry(w, w, h);
-                geo.translate(0, h / 2, 0);
+                [-1.25, 1.25].forEach(z => {
+                    addBox(0.34, 1.5, 0.34, 0, 0.75, z);
+                    const cap = addMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 16));
+                    cap.position.set(0, 1.58, z);
+                });
+                [0.48, 1.05].forEach(y => addBox(0.22, 0.2, 2.5, 0, y, 0));
+            } else if (type.type === 'shrub') {
+                addBox(2, 0.25, 2, 0, 0.125, 0, 0x184632);
+                [
+                    [-0.48, 0.72, -0.28, 0.62],
+                    [0.45, 0.7, -0.2, 0.6],
+                    [-0.35, 0.67, 0.48, 0.58],
+                    [0.48, 0.65, 0.45, 0.56],
+                    [0, 0.92, 0.05, 0.68]
+                ].forEach(([x, y, z, radius]) => {
+                    const foliage = addMesh(new THREE.SphereGeometry(radius, 8, 6), color);
+                    foliage.position.set(x, y, z);
+                });
+            } else if (type.type === 'tree') {
+                addBox(1, 0.25, 1, 0, 0.125, 0, 0x4B9F4A);
+                addBox(0.62, 2.25, 0.62, 0, 1.2, 0, 0x582A12);
+                [
+                    [0, 3.15, 0, 0.82],
+                    [-0.7, 2.75, 0, 0.72],
+                    [0.7, 2.75, 0, 0.72],
+                    [0, 2.72, -0.7, 0.72],
+                    [0, 2.72, 0.7, 0.72]
+                ].forEach(([x, y, z, radius]) => {
+                    const foliage = addMesh(new THREE.SphereGeometry(radius, 8, 6), color);
+                    foliage.position.set(x, y, z);
+                });
+            } else if (type.preset === 'grass') {
+                addBox(1, 0.88, 1, 0, 0.44, 0, 0x582A12);
+                addBox(1, 0.12, 1, 0, 0.94, 0, color);
+                addStud(0, 1.1, 0, color);
+            } else if (type.preset === 'dirt') {
+                addBox(1, 1, 1, 0, 0.5, 0, color);
+                [
+                    [-0.2, 1.015, -0.18],
+                    [0.23, 1.015, 0.22]
+                ].forEach(([x, y, z]) => addBox(0.22, 0.03, 0.22, x, y, z, 0x3F1F10));
+                addBox(0.03, 0.22, 0.25, 0.515, 0.7, -0.18, 0x3F1F10);
+                addBox(0.25, 0.2, 0.03, -0.18, 0.32, 0.515, 0x3F1F10);
+            } else if (type.preset === 'tnt') {
+                addBox(1, 1, 1, 0, 0.5, 0, color);
+                [-0.515, 0.515].forEach(x => addBox(0.03, 0.3, 0.72, x, 0.5, 0, 0xF4F4F4));
+                [-0.515, 0.515].forEach(z => addBox(0.72, 0.3, 0.03, 0, 0.5, z, 0xF4F4F4));
+                addBox(0.58, 0.06, 0.58, 0, 1.03, 0, 0x05131D);
+                addStud(0, 1.16, 0, color);
+            } else if (type.preset === 'stone') {
+                addBox(1, 1, 1, 0, 0.5, 0, color);
+                addBox(0.35, 0.04, 0.22, -0.2, 1.02, 0.18, 0x6C6E68);
+                addBox(0.24, 0.04, 0.32, 0.25, 1.02, -0.2, 0x6C6E68);
+                addBox(0.04, 0.24, 0.32, 0.52, 0.34, 0.2, 0x6C6E68);
+                addBox(0.32, 0.2, 0.04, -0.18, 0.72, 0.52, 0x6C6E68);
+            } else if (type.preset === 'wood') {
+                addBox(1, 1, 1, 0, 0.5, 0, color);
+                [-0.28, 0.28].forEach(x => {
+                    addBox(0.1, 0.82, 0.03, x, 0.48, 0.515, 0x3F1F10);
+                    addBox(0.03, 0.82, 0.1, 0.515, 0.48, x, 0x3F1F10);
+                });
+                const growthRing = addMesh(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 20), 0xE4CD9E);
+                growthRing.position.set(0, 1.02, 0);
+                addStud(0, 1.16, 0, 0x582A12);
+            } else if (type.preset === 'leaves') {
+                const center = addMesh(new THREE.DodecahedronGeometry(0.53, 0), color);
+                center.position.set(0, 0.55, 0);
+                [
+                    [-0.28, 0.62, 0],
+                    [0.28, 0.62, 0],
+                    [0, 0.62, -0.28],
+                    [0, 0.62, 0.28],
+                    [0, 0.9, 0]
+                ].forEach(([x, y, z]) => {
+                    const cluster = addMesh(new THREE.DodecahedronGeometry(0.3, 0), color);
+                    cluster.position.set(x, y, z);
+                });
+            } else if (type.preset === 'glass') {
+                addBox(0.78, 0.78, 0.78, 0, 0.5, 0, color, 0.22);
+                const frameColor = 0x6074A1;
+                [-0.44, 0.44].forEach(x => {
+                    [-0.44, 0.44].forEach(z => addBox(0.1, 0.9, 0.1, x, 0.5, z, frameColor, 0.78));
+                });
+                [0.08, 0.92].forEach(y => {
+                    [-0.44, 0.44].forEach(z => addBox(0.9, 0.1, 0.1, 0, y, z, frameColor, 0.78));
+                    [-0.44, 0.44].forEach(x => addBox(0.1, 0.1, 0.9, x, y, 0, frameColor, 0.78));
+                });
             } else {
-                geo = new THREE.BoxGeometry(w, h, d);
-                geo.translate(0, h / 2, 0);
+                addBox(w, h, d, 0, h / 2, 0);
             }
-
-            const main = new THREE.Mesh(
-                geo,
-                new THREE.MeshStandardMaterial({ color: selectedColor, transparent: true, opacity: opacity })
-            );
-            group.add(main);
 
             if (!type.preset && type.type !== 'slope' && type.type !== 'fence') {
                 for (let ix = 0; ix < w; ix++) {
                     for (let iz = 0; iz < d; iz++) {
-                        const stud = new THREE.Mesh(
-                            new THREE.CylinderGeometry(0.3, 0.3, 0.2),
-                            new THREE.MeshStandardMaterial({ color: selectedColor, transparent: true, opacity: opacity })
-                        );
-                        stud.position.set(ix - w / 2 + 0.5, h + 0.1, iz - d / 2 + 0.5);
-                        group.add(stud);
+                        addStud(ix - w / 2 + 0.5, h + 0.1, iz - d / 2 + 0.5);
                     }
                 }
             }
 
-            ghostBrick = group;
+            return group;
+        }
+
+        // --- Ghost Brick ---
+        let ghostBrick;
+        function updateGhost() {
+            if (ghostBrick) scene.remove(ghostBrick);
+
+            ghostBrick = createPieceGeometry(selectedBrickType, selectedColor, true);
             ghostBrick.rotation.y = currentRotation;
             scene.add(ghostBrick);
         }
         updateGhost();
 
         function createBrick(type, color, rotation) {
-            const w = type.w;
-            const d = type.d;
-            const h = type.h || 1;
-            const opacity = type.opacity || 1.0;
-
-            const group = new THREE.Group();
-            let geo;
-            if (type.type === 'slope') {
-                const shape = new THREE.Shape();
-                shape.moveTo(0, 0);
-                shape.lineTo(w, 0);
-                shape.lineTo(0, h);
-                shape.lineTo(0, 0);
-                const extrudeSettings = { depth: d, bevelEnabled: false };
-                geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-                geo.rotateY(Math.PI / 2);
-                geo.translate(-d / 2, 0, w / 2); // Center on X and Z, base at Y=0
-            } else if (type.type === 'fence') {
-                geo = new THREE.CylinderGeometry(w, w, h);
-                geo.translate(0, h / 2, 0);
-            } else {
-                geo = new THREE.BoxGeometry(w, h, d);
-                geo.translate(0, h / 2, 0);
-            }
-
-            const main = new THREE.Mesh(
-                geo,
-                new THREE.MeshStandardMaterial({ color: color, transparent: opacity < 1, opacity: opacity })
-            );
-            main.castShadow = true;
-            main.receiveShadow = true;
-            group.add(main);
-
-            if (!type.preset && type.type !== 'slope' && type.type !== 'fence') {
-                for (let ix = 0; ix < w; ix++) {
-                    for (let iz = 0; iz < d; iz++) {
-                        const stud = new THREE.Mesh(
-                            new THREE.CylinderGeometry(0.3, 0.3, 0.2),
-                            new THREE.MeshStandardMaterial({ color: color })
-                        );
-                        stud.position.set(ix - w / 2 + 0.5, h + 0.1, iz - d / 2 + 0.5);
-                        stud.castShadow = true;
-                        group.add(stud);
-                    }
-                }
-            }
+            const group = createPieceGeometry(type, color);
             group.rotation.y = rotation;
             return group;
         }
@@ -1382,11 +1445,10 @@
             ghostPlacementValid = isValid;
             renderer.domElement.dataset.placementValid = String(isValid);
             renderer.domElement.style.cursor = isValid ? 'crosshair' : 'not-allowed';
-            const previewColor = isValid ? selectedColor : 0xE53935;
             ghostBrick.traverse(child => {
                 if (child.isMesh && child.material) {
-                    child.material.color.setHex(previewColor);
-                    child.material.opacity = isValid ? (selectedBrickType.opacity || 0.5) : 0.7;
+                    child.material.color.setHex(isValid ? child.userData.baseColor : 0xE53935);
+                    child.material.opacity = isValid ? child.userData.baseOpacity : 0.7;
                 }
             });
         }
