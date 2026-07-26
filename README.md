@@ -41,6 +41,10 @@ A 3D browser-based building game where you can create colorful brick worlds, exp
 | Undo | Ctrl + Z |
 | Redo | Ctrl + Y or Ctrl + Shift + Z |
 
+### Mobile
+
+Use the bottom action bar to rotate bricks, toggle touch deletion, undo, and redo. Tap **Tools** to open the Build, World, and Save panels without covering the game while you build.
+
 ## Run Locally
 
 Clone or download the repository, open a terminal in the project folder, and start a small local server:
@@ -64,12 +68,12 @@ Browser storage can be cleared by privacy settings or browser cleanup, so export
 
 ## What’s New
 
-The latest building-controls update adds:
+The latest interface update adds:
 
-- Camera orbiting without accidental brick placement
-- Undo and redo buttons and keyboard shortcuts
-- Collision prevention for overlapping bricks
-- Red ghost previews and a blocked cursor for invalid placement
+- Focused Build, World, and Save tool panels
+- A collapsible mobile tools drawer and touch-friendly action bar
+- Clear selected-piece, color, and rotation feedback
+- Non-blocking save, load, import, and export notifications
 
 ## Technology
 
@@ -79,4 +83,4 @@ Three.js and OrbitControls currently load from a CDN, so the game requires an in
 
 ## Browser Support
 
-A current desktop version of Chrome, Edge, Firefox, or Safari is recommended. The game is playable in modern mobile browsers, but its controls and interface are currently designed primarily for mouse and keyboard.
+A current version of Chrome, Edge, Firefox, or Safari is recommended. Desktop browsers support mouse and keyboard controls, while modern mobile browsers use the touch-friendly action bar and collapsible tools drawer.
