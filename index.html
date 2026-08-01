@@ -620,6 +620,34 @@
             border-color: #4CAF50;
         }
 
+        #math-answer-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        #input-answer.incorrect {
+            border-color: #d92d20;
+            background: #fff1f0;
+        }
+
+        #input-answer.correct {
+            border-color: #4CAF50;
+            background: #ecfdf3;
+        }
+
+        #answer-error {
+            min-height: 1.25em;
+            margin: 0;
+            color: #b42318;
+            font-weight: bold;
+        }
+
+        #input-answer.correct + #answer-error {
+            color: #067647;
+        }
+
         .hint {
             font-size: 0.8em;
             color: #666;
@@ -788,7 +816,12 @@
             <h2>Math Challenge!</h2>
             <p>Solve to get 10 more bricks</p>
             <div id="question-text">2 x 2</div>
-            <input type="number" id="input-answer" placeholder="?" autocomplete="off">
+            <div id="math-answer-controls">
+                <input type="text" id="input-answer" placeholder="?" autocomplete="off"
+                    inputmode="numeric" pattern="[0-9]*" aria-label="Answer"
+                    aria-describedby="answer-error">
+                <p id="answer-error" role="alert" aria-live="polite"></p>
+            </div>
         </div>
     </div>
 
@@ -2136,6 +2169,8 @@
         const mathOverlay = document.getElementById('math-overlay');
         const qText = document.getElementById('question-text');
         const aInput = document.getElementById('input-answer');
+        const answerError = document.getElementById('answer-error');
+        let mathSuccessTimeout;
 
         function triggerMathChallenge() {
             isMathMode = true;
@@ -2143,27 +2178,40 @@
             const q = questions[Math.floor(Math.random() * questions.length)];
             qText.innerText = q.q;
             aInput.value = '';
+            aInput.classList.remove('correct', 'incorrect');
+            answerError.innerText = '';
+            clearTimeout(mathSuccessTimeout);
             setTimeout(() => aInput.focus(), 50);
             aInput.dataset.ans = q.a;
         }
 
-        function checkAnswer() {
-            if (parseInt(aInput.value) === parseInt(aInput.dataset.ans)) {
-                isMathMode = false;
-                bricksSinceLastMath = 0;
-                mathOverlay.style.display = 'none';
-            }
+        function completeMathChallenge() {
+            isMathMode = false;
+            bricksSinceLastMath = 0;
+            mathOverlay.style.display = 'none';
         }
 
-        aInput.addEventListener('input', checkAnswer);
-        aInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                checkAnswer();
-                if (isMathMode) {
-                    aInput.style.backgroundColor = '#ffcccc';
-                    setTimeout(() => aInput.style.backgroundColor = 'white', 300);
-                }
+        aInput.addEventListener('input', () => {
+            aInput.value = aInput.value.replace(/\D/g, '');
+            const answer = aInput.value;
+
+            if (answer === '') {
+                aInput.classList.remove('correct', 'incorrect');
+                answerError.innerText = '';
+                return;
             }
+
+            if (Number(answer) === Number(aInput.dataset.ans)) {
+                aInput.classList.remove('incorrect');
+                aInput.classList.add('correct');
+                answerError.innerText = 'Correct!';
+                mathSuccessTimeout = setTimeout(completeMathChallenge, 250);
+                return;
+            }
+
+            aInput.classList.remove('correct');
+            aInput.classList.add('incorrect');
+            answerError.innerText = 'Not quite — keep trying.';
         });
 
         function getSnapPosition(intersect) {
